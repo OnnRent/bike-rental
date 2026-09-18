@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../services/api";
 import { Icon } from "../components/Icon";
+import loginHero from "../assets/login.svg";
 import "../styles/complete-profile.css";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -130,7 +131,10 @@ export default function CompleteProfile() {
               </div>
             </div>
 
-            <div className="showcase-block">
+            <div
+              className="showcase-block"
+              style={{ backgroundImage: `url(${loginHero})`, backgroundSize: "cover", backgroundPosition: "center" }}
+            >
               <div className="showcase-block__gradient">
                 <span className="showcase-block__caption">Ride the city, hassle-free</span>
                 <span className="showcase-block__badge">

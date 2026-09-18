@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../services/api";
 import { Icon } from "../components/Icon";
+import loginHero from "../assets/login.svg";
 import "../styles/login.css";
 
 const PHONE_REGEX = /^[6-9]\d{9}$/;
@@ -59,7 +60,10 @@ function BrandPanelPhone() {
         </div>
       </div>
 
-      <div className="brand-graphic">
+      <div
+        className="brand-graphic"
+        style={{ backgroundImage: `url(${loginHero})`, backgroundSize: "cover", backgroundPosition: "center" }}
+      >
         <div className="brand-graphic__gradient" />
       </div>
     </div>
@@ -85,7 +89,16 @@ function BrandPanelOtp({ phone }) {
           </div>
         </div>
 
-        <div className="brand-graphic" style={{ marginTop: 24, marginBottom: 0 }}>
+        <div
+          className="brand-graphic"
+          style={{
+            marginTop: 24,
+            marginBottom: 0,
+            backgroundImage: `url(${loginHero})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }}
+        >
           <div className="brand-graphic__gradient" />
           <div className="brand-graphic__overlay-row">
             <div className="overlay-tag">
