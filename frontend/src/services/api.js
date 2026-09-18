@@ -1,10 +1,17 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5050/api";
 
-export async function apiFetch(path, options) {
+export async function apiFetch(path, options = {}) {
   const res = await fetch(`${API_BASE_URL}${path}`, {
-    headers: { "Content-Type": "application/json" },
     ...options,
+    headers: { "Content-Type": "application/json", ...options.headers },
   });
-  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-  return res.json();
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    const error = new Error(body?.message || `Request failed: ${res.status}`);
+    error.code = body?.code;
+    error.status = res.status;
+    error.body = body;
+    throw error;
+  }
+  return body;
 }

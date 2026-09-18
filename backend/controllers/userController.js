@@ -1,5 +1,46 @@
 const User = require("../models/User");
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+async function getMe(req, res, next) {
+  try {
+    const user = await User.findById(req.auth.sub);
+    if (!user) {
+      return res.status(404).json({ code: "NOT_FOUND", message: "User not found" });
+    }
+    res.json(user);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function completeProfile(req, res, next) {
+  try {
+    const { name, email, dlVerified } = req.body;
+
+    if (email !== undefined && !EMAIL_REGEX.test(email)) {
+      return res.status(422).json({ code: "INVALID_EMAIL", message: "Enter a valid email address" });
+    }
+
+    const update = {};
+    if (name !== undefined) update.name = name;
+    if (email !== undefined) update.email = email;
+    if (dlVerified !== undefined) update.dlVerified = dlVerified;
+
+    const user = await User.findByIdAndUpdate(req.auth.sub, update, { new: true });
+    if (!user) {
+      return res.status(404).json({ code: "NOT_FOUND", message: "User not found" });
+    }
+
+    res.json(user);
+  } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({ code: "EMAIL_TAKEN", message: "Email already in use" });
+    }
+    next(err);
+  }
+}
+
 async function getUsers(req, res, next) {
   try {
     const users = await User.find();
@@ -18,4 +59,4 @@ async function createUser(req, res, next) {
   }
 }
 
-module.exports = { getUsers, createUser };
+module.exports = { getUsers, createUser, getMe, completeProfile };

@@ -1,0 +1,29 @@
+:root {
+  --color-primary: #1a4bd1;
+  --color-primary-deep: #0034a8;
+  --color-page: #eef2f7;
+  --color-ink: #141b2b;
+  --color-muted: #434654;
+  --radius-lg: 16px;
+  --radius-md: 12px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Inter", system-ui, sans-serif;
+  background: var(--color-page);
+  color: var(--color-ink);
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+input {
+  font-family: inherit;
+}
