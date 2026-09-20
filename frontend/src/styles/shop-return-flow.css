@@ -29,6 +29,12 @@
   gap: 4px;
   color: #004c1d !important;
 }
+.rt-schedule-box__bad {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #ba1a1a !important;
+}
 
 /* ---------- Badges ---------- */
 

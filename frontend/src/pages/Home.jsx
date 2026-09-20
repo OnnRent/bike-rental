@@ -55,9 +55,14 @@ function defaultPickup() {
   d.setMinutes(Math.ceil(d.getMinutes() / 30) * 30, 0, 0);
   return toDatetimeLocal(d);
 }
+// Drop-off time is always fixed at 7:00 AM — only the date is user-chosen.
+const RETURN_HOUR = 7;
+const RETURN_MINUTE = 0;
+
 function defaultReturn(pickupLocal) {
   const d = new Date(pickupLocal);
   d.setDate(d.getDate() + 2);
+  d.setHours(RETURN_HOUR, RETURN_MINUTE, 0, 0);
   return toDatetimeLocal(d);
 }
 
@@ -80,7 +85,12 @@ function Home() {
     setPickupAt(nextPickup);
     if (new Date(returnAt) <= new Date(nextPickup)) {
       const preservedDurationMs = Math.max(new Date(returnAt) - new Date(pickupAt), 24 * 60 * 60 * 1000);
-      setReturnAt(toDatetimeLocal(new Date(new Date(nextPickup).getTime() + preservedDurationMs)));
+      const nextReturn = new Date(new Date(nextPickup).getTime() + preservedDurationMs);
+      nextReturn.setHours(RETURN_HOUR, RETURN_MINUTE, 0, 0);
+      // Forcing the fixed 7 AM drop-off time can land it back at/before the
+      // new pickup on the same day — bump a day forward when that happens.
+      if (nextReturn <= new Date(nextPickup)) nextReturn.setDate(nextReturn.getDate() + 1);
+      setReturnAt(toDatetimeLocal(nextReturn));
     }
   }
 
@@ -122,7 +132,12 @@ function Home() {
                   <span className="hm-search-cell__label">Drop-off date &amp; time</span>
                   <span className="hm-duration-badge">{durationLabel}</span>
                 </div>
-                <DateTimePicker value={returnAt} onChange={setReturnAt} min={pickupAt} />
+                <DateTimePicker
+                  value={returnAt}
+                  onChange={setReturnAt}
+                  min={pickupAt}
+                  lockedTime={{ hour24: RETURN_HOUR, minute: RETURN_MINUTE }}
+                />
               </div>
 
               <div className="hm-search-cell">

@@ -52,7 +52,7 @@ function compareDayOnly(a, b) {
   return da - db;
 }
 
-export function DateTimePicker({ label, value, onChange, min }) {
+export function DateTimePicker({ label, value, onChange, min, lockedTime }) {
   const [open, setOpen] = useState(false);
   const [panelPos, setPanelPos] = useState(null);
   const rootRef = useRef(null);
@@ -103,7 +103,16 @@ export function DateTimePicker({ label, value, onChange, min }) {
 
   function isDayDisabled(d) {
     if (!minParts) return false;
-    return compareDayOnly({ y: viewY, m: viewM, d }, minParts) < 0;
+    const day = { y: viewY, m: viewM, d };
+    if (compareDayOnly(day, minParts) < 0) return true;
+    // With a locked time, a same-day pick is only valid if the fixed time
+    // still lands at/after min's time (e.g. a 7:00 AM drop-off can't be the
+    // same day as a 3:00 PM pickup).
+    if (lockedTime && compareDayOnly(day, minParts) === 0) {
+      if (lockedTime.hour24 < minParts.hour24) return true;
+      if (lockedTime.hour24 === minParts.hour24 && lockedTime.minute < minParts.minute) return true;
+    }
+    return false;
   }
 
   function isTimeDisabled(hour24, minute) {
@@ -116,6 +125,10 @@ export function DateTimePicker({ label, value, onChange, min }) {
 
   function pickDay(d) {
     if (isDayDisabled(d)) return;
+    if (lockedTime) {
+      onChange(formatValue({ y: viewY, m: viewM, d, hour24: lockedTime.hour24, minute: lockedTime.minute }));
+      return;
+    }
     const hour24 = parts?.hour24 ?? Math.max(minParts?.hour24 ?? 9, 9);
     const minute = parts?.minute ?? 0;
     let next = { y: viewY, m: viewM, d, hour24, minute };
@@ -126,7 +139,7 @@ export function DateTimePicker({ label, value, onChange, min }) {
   }
 
   function updateTime(hour12, period, minute) {
-    if (!parts) return;
+    if (!parts || lockedTime) return;
     const hour24 = to24Hour(hour12, period);
     if (isTimeDisabled(hour24, minute)) return;
     onChange(formatValue({ ...parts, hour24, minute }));
@@ -205,7 +218,7 @@ export function DateTimePicker({ label, value, onChange, min }) {
 
           <div className="dtp__time">
             <Icon name="clock" size={15} color="#747686" />
-            <select value={hour12} disabled={!parts} onChange={(e) => updateTime(Number(e.target.value), period, minute)}>
+            <select value={hour12} disabled={!parts || !!lockedTime} onChange={(e) => updateTime(Number(e.target.value), period, minute)}>
               {Array.from({ length: 12 }, (_, i) => i + 1).map((h) => (
                 <option key={h} value={h}>
                   {pad(h)}
@@ -213,7 +226,7 @@ export function DateTimePicker({ label, value, onChange, min }) {
               ))}
             </select>
             <span>:</span>
-            <select value={minute} disabled={!parts} onChange={(e) => updateTime(hour12, period, Number(e.target.value))}>
+            <select value={minute} disabled={!parts || !!lockedTime} onChange={(e) => updateTime(hour12, period, Number(e.target.value))}>
               {MINUTES.map((m) => (
                 <option key={m} value={m}>
                   {pad(m)}
@@ -225,7 +238,7 @@ export function DateTimePicker({ label, value, onChange, min }) {
                 <button
                   key={p}
                   type="button"
-                  disabled={!parts}
+                  disabled={!parts || !!lockedTime}
                   className={period === p ? "dtp__period-btn dtp__period-btn--active" : "dtp__period-btn"}
                   onClick={() => updateTime(hour12, p, minute)}
                 >
@@ -234,6 +247,7 @@ export function DateTimePicker({ label, value, onChange, min }) {
               ))}
             </div>
           </div>
+          {lockedTime && <p className="dtp__locked-note">Drop-off time is fixed at 7:00 AM.</p>}
 
           <button type="button" className="dtp__done" onClick={() => setOpen(false)}>
             Done

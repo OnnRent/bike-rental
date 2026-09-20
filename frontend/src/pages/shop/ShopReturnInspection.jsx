@@ -17,7 +17,31 @@ const BOOKING = {
   pickupFuelPercent: 100,
   fuelRatePerPercent: 6.33,
   tankNote: "5.3L tank",
+  // Unlimited km / no fuel charge policy: dailyRate + extraHourRate drive the
+  // late-return charge only (see LATE_GRACE_HOURS below).
+  dailyRate: 450,
 };
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+// Delay past the scheduled drop-off is charged per hour up to this many
+// hours; beyond it, a full extra day is charged instead of stacking hours.
+const LATE_GRACE_HOURS = 3;
+const EXTRA_HOUR_RATE = Math.round(BOOKING.dailyRate / 24);
+
+// Parses the "26 Oct 2026, 10:00 AM" display format used by both the
+// scheduled drop-off and the editable check-in timestamp, so lateness can be
+// computed from whatever the shop owner has on screen (including manual
+// dispute-resolution edits to the timestamp field).
+function parseDisplayDateTime(str) {
+  const m = String(str || "").match(/^(\d{1,2}) (\w{3}) (\d{4}), (\d{1,2}):(\d{2}) (AM|PM)$/);
+  if (!m) return null;
+  const [, d, mon, y, h, min, period] = m;
+  const monthIdx = MONTHS.indexOf(mon);
+  if (monthIdx === -1) return null;
+  let hour24 = Number(h) % 12;
+  if (period === "PM") hour24 += 12;
+  return new Date(Number(y), monthIdx, Number(d), hour24, Number(min));
+}
 
 const CHECKLIST_ITEMS = [
   { key: "body", label: "Physical Body Inspection", note: "No new scratches or dents noted" },
@@ -45,18 +69,46 @@ export default function ShopReturnInspection() {
 
   const kmTraveled = Math.max(0, Number(endKm) - BOOKING.startKm) || 0;
   const overageKm = Math.max(0, kmTraveled - BOOKING.freeKmLimit);
-  const overageFee = overageKm * BOOKING.overageRatePerKm;
+  // Unlimited km on every plan — overage is still shown for the shop owner's
+  // reference, but it's never charged.
+  const overageFee = 0;
   const utilizationPercent = Math.min(Math.round((kmTraveled / BOOKING.freeKmLimit) * 100), 999);
 
   const fuelShortfallPercent = Math.max(0, BOOKING.pickupFuelPercent - fuelPercent);
-  const fuelFee = Math.round(fuelShortfallPercent * BOOKING.fuelRatePerPercent);
+  // No fuel charge — shortfall is still shown for reference, never charged.
+  const fuelFee = 0;
+
+  // Late-return charge: on time or within LATE_GRACE_HOURS -> hourly rate;
+  // beyond that -> a full extra day instead of stacking hourly charges.
+  const scheduledDate = parseDisplayDateTime(BOOKING.scheduledDropoff);
+  const actualDate = parseDisplayDateTime(timestamp);
+  const lateMs = scheduledDate && actualDate ? actualDate - scheduledDate : 0;
+  const lateHours = Math.max(0, lateMs / (1000 * 60 * 60));
+  const isOverGrace = lateHours > LATE_GRACE_HOURS;
+  const lateHoursBilled = isOverGrace ? 0 : Math.ceil(lateHours);
+  const lateFee = isOverGrace ? BOOKING.dailyRate : lateHoursBilled * EXTRA_HOUR_RATE;
+  const lateStatusLabel = isOverGrace
+    ? `${lateHours.toFixed(1)} hrs late — full day charged`
+    : lateHours > 0
+      ? `${lateHours.toFixed(1)} hrs late — hourly charge`
+      : "Within Grace Window";
 
   const canContinue = Number(endKm) > BOOKING.startKm && speedoCaptured && allChecked;
 
   function handleContinue() {
     if (!canContinue) return;
     navigate(`/shop/bookings/${bookingId}/return/settlement`, {
-      state: { endKm: Number(endKm), overageKm, overageFee, fuelShortfallPercent, fuelFee, timestamp },
+      state: {
+        endKm: Number(endKm),
+        overageKm,
+        overageFee,
+        fuelShortfallPercent,
+        fuelFee,
+        timestamp,
+        lateHours,
+        lateFee,
+        lateStatusLabel,
+      },
     });
   }
 
@@ -117,9 +169,9 @@ export default function ShopReturnInspection() {
                 </div>
                 <div>
                   <span>Status</span>
-                  <span className="rt-schedule-box__good">
-                    <Icon name="checkCircle" size={13} />
-                    Within Grace Window
+                  <span className={lateHours > 0 ? "rt-schedule-box__bad" : "rt-schedule-box__good"}>
+                    <Icon name={lateHours > 0 ? "alert" : "checkCircle"} size={13} />
+                    {lateStatusLabel}
                   </span>
                 </div>
               </div>

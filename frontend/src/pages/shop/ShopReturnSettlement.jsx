@@ -22,27 +22,32 @@ export default function ShopReturnSettlement() {
       key: "km",
       icon: "gauge",
       label: "Extra Distance",
-      tag: carried.overageKm ? `${carried.overageKm} km over` : undefined,
+      tag: carried.overageKm ? `${carried.overageKm} km over plan` : undefined,
       note: carried.overageKm
-        ? `Calculated: ${carried.overageKm} km overage @ ₹8/km.`
-        : "No overage — within the free-km quota.",
+        ? `${carried.overageKm} km over the reference plan limit — unlimited km policy, not charged.`
+        : "Unlimited kilometers on every plan — no distance charges.",
       value: carried.overageFee || 0,
     },
     {
       key: "late",
       icon: "clock",
       label: "Late Return Penalty",
-      tag: "Within Grace",
-      note: "Returned within the standard 30-minute grace period.",
-      value: 0,
+      tag: carried.lateStatusLabel || "Within Grace",
+      note:
+        carried.lateHours > 3
+          ? `Returned ${carried.lateHours.toFixed(1)} hrs past schedule — over the ${3}hr grace, so a full day is charged instead of hourly.`
+          : carried.lateHours > 0
+            ? `Returned ${carried.lateHours.toFixed(1)} hrs past schedule — charged hourly (within the 3hr grace).`
+            : "Returned on or before the scheduled drop-off time — no late charge.",
+      value: carried.lateFee || 0,
     },
     {
       key: "fuel",
       icon: "fuel",
       label: "Fuel Shortfall",
-      tag: carried.fuelShortfallPercent ? `${carried.fuelShortfallPercent}% Refill` : undefined,
+      tag: carried.fuelShortfallPercent ? `${carried.fuelShortfallPercent}% below handover` : undefined,
       note: carried.fuelShortfallPercent
-        ? `Handover: 100% • Return: ${100 - carried.fuelShortfallPercent}%. Flat recovery charge.`
+        ? `Handover: 100% • Return: ${100 - carried.fuelShortfallPercent}%. No fuel charge policy — not charged.`
         : "Fuel level matches handover — no charge.",
       value: carried.fuelFee || 0,
     },
