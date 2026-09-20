@@ -3,6 +3,7 @@ import { apiFetch } from "../../services/api";
 import { Icon } from "../../components/Icon";
 import { getPageList } from "../../utils/pagination";
 import vehicleCatalog from "../../data/indianVehicles.json";
+import vehicleImages from "../../data/vehicleImages.json";
 import "../../styles/admin-vehicles-page.css";
 
 const PAGE_SIZE = 6;
@@ -149,11 +150,27 @@ export default function AdminVehicles() {
         closeModal();
         await loadVehicles();
       } else {
-        await apiFetch("/admin/vehicles", {
+        const created = await apiFetch("/admin/vehicles", {
           method: "POST",
           headers: { Authorization: `Bearer ${token}` },
           body,
         });
+        // Auto-fill the 4 photo slots from the local vehicle-images catalogue
+        // when this model has a matching entry — no manual upload needed.
+        // Non-fatal: the vehicle is already created, so an images hiccup
+        // shouldn't surface as a failed "add vehicle" to the admin.
+        const images = vehicleImages[form.modelName];
+        if (images && created?._id) {
+          try {
+            await apiFetch(`/admin/vehicles/${created._id}/images`, {
+              method: "PATCH",
+              headers: { Authorization: `Bearer ${token}` },
+              body: JSON.stringify({ images }),
+            });
+          } catch (imgErr) {
+            console.error("Couldn't auto-fill vehicle images:", imgErr.message);
+          }
+        }
         closeModal();
         if (page !== 1) {
           setPage(1);

@@ -1,0 +1,20 @@
+{
+  "Ntorq 125": [
+    "/vehicle-images/Ntorq1.avif",
+    "/vehicle-images/Ntorq2.avif",
+    "/vehicle-images/Ntorq3.avif",
+    "/vehicle-images/Ntorq4.avif"
+  ],
+  "Meteor 350": [
+    "/vehicle-images/Meteor1.avif",
+    "/vehicle-images/Meteor2.avif",
+    "/vehicle-images/Meteor3.avif",
+    "/vehicle-images/Meteor4.avif"
+  ],
+  "Himalayan 450": [
+    "/vehicle-images/Himalayan1.avif",
+    "/vehicle-images/Himalayan2.avif",
+    "/vehicle-images/Himalayan3.avif",
+    "/vehicle-images/Himalayan4.avif"
+  ]
+}
