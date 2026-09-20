@@ -4,7 +4,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 async function getMe(req, res, next) {
   try {
-    const user = await User.findById(req.auth.sub);
+    const user = await User.findById(req.auth.sub).populate("shopId", "shopName city state");
     if (!user) {
       return res.status(404).json({ code: "NOT_FOUND", message: "User not found" });
     }

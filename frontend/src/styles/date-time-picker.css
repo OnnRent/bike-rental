@@ -1,0 +1,195 @@
+.dtp {
+  position: relative;
+  width: 100%;
+}
+.dtp__label {
+  display: block;
+  font-weight: 600;
+  font-size: 12px;
+  color: #141b2b;
+  margin-bottom: 6px;
+}
+.dtp__trigger {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: #f1f3ff;
+  border: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.dtp__trigger span {
+  flex: 1;
+  text-align: left;
+  font-size: 13px;
+  color: #141b2b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dtp__trigger:hover {
+  background: #e1e8fd;
+}
+
+.dtp__panel {
+  z-index: 1000;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.25);
+  padding: 14px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+}
+
+.dtp__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.dtp__nav span {
+  font-weight: 700;
+  font-size: 13px;
+  color: #141b2b;
+}
+.dtp__nav button {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: none;
+  background: #f1f3ff;
+  color: #141b2b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dtp__nav button:hover {
+  background: #e1e8fd;
+  color: #0034a8;
+}
+
+.dtp__weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-bottom: 4px;
+}
+.dtp__weekdays span {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #747686;
+  text-transform: uppercase;
+}
+
+.dtp__days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.dtp__day {
+  aspect-ratio: 1;
+  border: none;
+  background: none;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #141b2b;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dtp__day:hover:not(:disabled) {
+  background: #f1f3ff;
+}
+.dtp__day--empty {
+  cursor: default;
+}
+.dtp__day--today {
+  font-weight: 700;
+  color: #0034a8;
+  box-shadow: inset 0 0 0 1px #0034a8;
+}
+.dtp__day--selected {
+  background: #0034a8 !important;
+  color: #ffffff !important;
+  font-weight: 700;
+}
+.dtp__day:disabled {
+  color: #c4c5d7;
+  cursor: not-allowed;
+}
+
+.dtp__time {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #f1f3ff;
+}
+.dtp__time select {
+  height: 34px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: #f1f3ff;
+  border: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: #141b2b;
+  outline: none;
+}
+.dtp__time select:disabled {
+  opacity: 0.5;
+}
+.dtp__time > span {
+  font-weight: 700;
+  color: #747686;
+}
+.dtp__period {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: #f1f3ff;
+  border-radius: 8px;
+  padding: 2px;
+  margin-left: auto;
+}
+.dtp__period-btn {
+  height: 30px;
+  padding: 0 8px;
+  border: none;
+  background: none;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #747686;
+}
+.dtp__period-btn--active {
+  background: #ffffff;
+  color: #0034a8;
+  box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.08);
+}
+.dtp__period-btn:disabled {
+  opacity: 0.5;
+}
+
+.dtp__done {
+  width: 100%;
+  height: 38px;
+  margin-top: 12px;
+  border: none;
+  border-radius: 10px;
+  background: #1a4bd1;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 13px;
+}
+.dtp__done:hover {
+  background: #0034a8;
+}
+

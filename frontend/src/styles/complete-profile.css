@@ -440,6 +440,14 @@
 .id-option--selected {
   background: #f1f3ff;
 }
+.id-option--locked {
+  cursor: not-allowed;
+  background: #f9f9ff;
+  opacity: 0.7;
+}
+.id-option--locked .id-option__title {
+  color: #747686;
+}
 .id-option__top {
   display: flex;
   flex-wrap: wrap;
@@ -510,6 +518,13 @@
 .id-option__badge--neutral {
   background: #e1e8fd;
   color: #434654;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.id-option__badge--locked {
+  background: #e9e9f0;
+  color: #747686;
   display: flex;
   align-items: center;
   gap: 4px;

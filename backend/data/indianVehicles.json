@@ -1,0 +1,96 @@
+{
+  "Honda": {
+    "fullName": "Honda Motorcycle & Scooter India",
+    "models": [
+      { "name": "Activa 6G", "category": "Scooter", "spec": "109.5 cc", "specSub": "7.79 PS @ 8000 rpm", "transmission": "Automatic CVT", "transmissionSub": "V-Matic", "launchYear": 2024, "badge": "verified" },
+      { "name": "Activa 6G", "category": "Scooter", "spec": "109.5 cc", "specSub": "7.79 PS @ 8000 rpm", "transmission": "Automatic CVT", "transmissionSub": "V-Matic", "launchYear": 2026, "badge": "verified" },
+      { "name": "Activa 125", "category": "Scooter", "spec": "123.94 cc", "specSub": "8.29 PS @ 6500 rpm", "transmission": "Automatic CVT", "transmissionSub": "V-Matic", "launchYear": 2024, "badge": null },
+      { "name": "Activa 125", "category": "Scooter", "spec": "123.94 cc", "specSub": "8.29 PS @ 6500 rpm", "transmission": "Automatic CVT", "transmissionSub": "V-Matic", "launchYear": 2026, "badge": null },
+      { "name": "Dio 110", "category": "Scooter", "spec": "109.5 cc", "specSub": "7.79 PS @ 8000 rpm", "transmission": "Automatic CVT", "transmissionSub": "V-Matic", "launchYear": 2023, "badge": null },
+      { "name": "Unicorn", "category": "Cruiser / Geared", "spec": "162.71 cc", "specSub": "13.75 PS @ 7500 rpm", "transmission": "5-Speed Manual", "transmissionSub": "Constant Mesh", "launchYear": 2022, "badge": null },
+      { "name": "SP 125", "category": "Cruiser / Geared", "spec": "123.94 cc", "specSub": "10.72 PS @ 7500 rpm", "transmission": "5-Speed Manual", "transmissionSub": "Constant Mesh", "launchYear": 2023, "badge": null },
+      { "name": "Shine 125", "category": "Cruiser / Geared", "spec": "123.94 cc", "specSub": "10.7 PS @ 7500 rpm", "transmission": "5-Speed Manual", "transmissionSub": "Constant Mesh", "launchYear": 2023, "badge": null }
+    ]
+  },
+  "TVS": {
+    "fullName": "TVS Motor Company",
+    "models": [
+      { "name": "Ntorq 125", "category": "Scooter", "spec": "124.8 cc", "specSub": "9.25 bhp 3-Valve", "transmission": "Automatic CVT", "transmissionSub": "Centrifugal Clutch", "launchYear": 2023, "badge": null },
+      { "name": "Ntorq 125", "category": "Scooter", "spec": "124.8 cc", "specSub": "9.25 bhp 3-Valve", "transmission": "Automatic CVT", "transmissionSub": "Centrifugal Clutch", "launchYear": 2024, "badge": null },
+      { "name": "Ntorq 125", "category": "Scooter", "spec": "124.8 cc", "specSub": "9.25 bhp 3-Valve", "transmission": "Automatic CVT", "transmissionSub": "Centrifugal Clutch", "launchYear": 2025, "badge": null },
+      { "name": "Jupiter 125", "category": "Scooter", "spec": "124.8 cc", "specSub": "8.15 PS @ 6500 rpm", "transmission": "Automatic CVT", "transmissionSub": "V-Belt", "launchYear": 2024, "badge": null },
+      { "name": "iQube", "category": "E-Bike", "spec": "3.4 kWh Electric", "specSub": "100 km IDC Range", "transmission": "Direct Drive EV", "transmissionSub": "Hub Motor", "launchYear": 2023, "badge": null },
+      { "name": "Raider 125", "category": "Cruiser / Geared", "spec": "124.8 cc", "specSub": "11.4 PS @ 7500 rpm", "transmission": "5-Speed Manual", "transmissionSub": "Constant Mesh", "launchYear": 2023, "badge": null },
+      { "name": "Apache RTR 160", "category": "Premium", "spec": "159.7 cc", "specSub": "16.02 PS @ 8250 rpm", "transmission": "5-Speed Manual", "transmissionSub": "Constant Mesh", "launchYear": 2024, "badge": "speed" }
+    ]
+  },
+  "Royal Enfield": {
+    "fullName": "Royal Enfield Ltd",
+    "models": [
+      { "name": "Classic 350", "category": "Cruiser / Geared", "spec": "349 cc", "specSub": "20.2 bhp @ 6100 rpm", "transmission": "5-Speed Manual", "transmissionSub": "Constant Mesh", "launchYear": 2023, "badge": null },
+      { "name": "Hunter 350", "category": "Cruiser / Geared", "spec": "349 cc", "specSub": "20.2 bhp @ 6100 rpm", "transmission": "5-Speed Manual", "transmissionSub": "Constant Mesh", "launchYear": 2024, "badge": "verified" },
+      { "name": "Hunter 350", "category": "Cruiser / Geared", "spec": "349 cc", "specSub": "20.2 bhp @ 6100 rpm", "transmission": "5-Speed Manual", "transmissionSub": "Constant Mesh", "launchYear": 2025, "badge": "verified" },
+      { "name": "Meteor 350", "category": "Cruiser / Geared", "spec": "349 cc", "specSub": "20.2 bhp @ 6100 rpm", "transmission": "5-Speed Manual", "transmissionSub": "Constant Mesh", "launchYear": 2023, "badge": null },
+      { "name": "Meteor 350", "category": "Cruiser / Geared", "spec": "349 cc", "specSub": "20.2 bhp @ 6100 rpm", "transmission": "5-Speed Manual", "transmissionSub": "Constant Mesh", "launchYear": 2025, "badge": null },
+      { "name": "Meteor 350", "category": "Cruiser / Geared", "spec": "349 cc", "specSub": "20.2 bhp @ 6100 rpm", "transmission": "5-Speed Manual", "transmissionSub": "Constant Mesh", "launchYear": 2026, "badge": null },
+      { "name": "Himalayan 450", "category": "Premium", "spec": "452 cc", "specSub": "39.47 PS @ 8000 rpm", "transmission": "6-Speed Manual", "transmissionSub": "Constant Mesh", "launchYear": 2026, "badge": "speed" }
+    ]
+  },
+  "Yamaha": {
+    "fullName": "India Yamaha Motor",
+    "models": [
+      { "name": "Aerox 155", "category": "Premium", "spec": "155 cc VVA", "specSub": "Liquid Cooled 4-Stroke", "transmission": "Automatic CVT", "transmissionSub": "V-Belt", "launchYear": 2024, "badge": "speed" },
+      { "name": "NMAX 155", "category": "Premium", "spec": "155 cc", "specSub": "Liquid Cooled VVA", "transmission": "Automatic CVT", "transmissionSub": "V-Matic", "launchYear": 2024, "badge": null },
+      { "name": "FZ-S", "category": "Cruiser / Geared", "spec": "149 cc", "specSub": "12.2 PS @ 7250 rpm", "transmission": "5-Speed Manual", "transmissionSub": "Constant Mesh", "launchYear": 2024, "badge": null },
+      { "name": "Ray ZR 125", "category": "Scooter", "spec": "125 cc", "specSub": "8.2 PS @ 6500 rpm", "transmission": "Automatic CVT", "transmissionSub": "V-Belt", "launchYear": 2023, "badge": null }
+    ]
+  },
+  "Suzuki": {
+    "fullName": "Suzuki Motorcycle India",
+    "models": [
+      { "name": "Access 125", "category": "Scooter", "spec": "124 cc", "specSub": "8.7 PS @ 6750 rpm", "transmission": "Automatic CVT", "transmissionSub": "V-Belt", "launchYear": 2023, "badge": null },
+      { "name": "Access 125", "category": "Scooter", "spec": "124 cc", "specSub": "8.7 PS @ 6750 rpm", "transmission": "Automatic CVT", "transmissionSub": "V-Belt", "launchYear": 2025, "badge": null },
+      { "name": "Burgman Street 125", "category": "Scooter", "spec": "124 cc", "specSub": "8.7 PS @ 6750 rpm", "transmission": "Automatic CVT", "transmissionSub": "V-Belt", "launchYear": 2023, "badge": null },
+      { "name": "Burgman Street 125", "category": "Scooter", "spec": "124 cc", "specSub": "8.7 PS @ 6750 rpm", "transmission": "Automatic CVT", "transmissionSub": "V-Belt", "launchYear": 2025, "badge": null },
+      { "name": "Gixxer SF 155", "category": "Premium", "spec": "155 cc", "specSub": "13.6 PS @ 8000 rpm", "transmission": "5-Speed Manual", "transmissionSub": "Constant Mesh", "launchYear": 2024, "badge": null }
+    ]
+  },
+  "Hero MotoCorp": {
+    "fullName": "Hero MotoCorp Ltd",
+    "models": [
+      { "name": "Pleasure+", "category": "Scooter", "spec": "110.9 cc", "specSub": "8.02 PS @ 7500 rpm", "transmission": "Automatic CVT", "transmissionSub": "V-Belt", "launchYear": 2023, "badge": null },
+      { "name": "Splendor Plus", "category": "Cruiser / Geared", "spec": "97.2 cc", "specSub": "8.02 PS @ 8000 rpm", "transmission": "4-Speed Manual", "transmissionSub": "Constant Mesh", "launchYear": 2023, "badge": null },
+      { "name": "Destini 125", "category": "Scooter", "spec": "124.6 cc", "specSub": "8.7 PS @ 7000 rpm", "transmission": "Automatic CVT", "transmissionSub": "V-Belt", "launchYear": 2023, "badge": null }
+    ]
+  },
+  "Bajaj": {
+    "fullName": "Bajaj Auto Ltd",
+    "models": [
+      { "name": "Pulsar 150", "category": "Cruiser / Geared", "spec": "149.5 cc", "specSub": "14 PS @ 8500 rpm", "transmission": "5-Speed Manual", "transmissionSub": "Constant Mesh", "launchYear": 2023, "badge": null },
+      { "name": "Pulsar NS200", "category": "Premium", "spec": "199.5 cc", "specSub": "24.13 PS @ 9750 rpm", "transmission": "6-Speed Manual", "transmissionSub": "Constant Mesh", "launchYear": 2024, "badge": "speed" },
+      { "name": "Chetak", "category": "E-Bike", "spec": "3 kWh Electric", "specSub": "90 km IDC Range", "transmission": "Direct Drive EV", "transmissionSub": "Hub Motor", "launchYear": 2023, "badge": null },
+      { "name": "Avenger Street 160", "category": "Cruiser / Geared", "spec": "160 cc", "specSub": "13.8 PS @ 8000 rpm", "transmission": "5-Speed Manual", "transmissionSub": "Constant Mesh", "launchYear": 2023, "badge": null }
+    ]
+  },
+  "Ather": {
+    "fullName": "Ather Energy Systems",
+    "models": [
+      { "name": "450X Gen 3", "category": "E-Bike", "spec": "3.7 kWh Electric", "specSub": "105 km RealRange", "transmission": "Direct Drive EV", "transmissionSub": "Belt transmission", "launchYear": 2024, "badge": "fastCharge" },
+      { "name": "Rizta", "category": "E-Bike", "spec": "2.9 kWh Electric", "specSub": "123 km RealRange", "transmission": "Direct Drive EV", "transmissionSub": "Belt transmission", "launchYear": 2024, "badge": null }
+    ]
+  },
+  "Ola Electric": {
+    "fullName": "Ola Electric Technologies",
+    "models": [
+      { "name": "S1 Pro", "category": "E-Bike", "spec": "4 kWh Electric", "specSub": "195 km ARAI Range", "transmission": "Direct Drive EV", "transmissionSub": "Hub Motor", "launchYear": 2024, "badge": "fastCharge" },
+      { "name": "S1 Air", "category": "E-Bike", "spec": "3 kWh Electric", "specSub": "151 km ARAI Range", "transmission": "Direct Drive EV", "transmissionSub": "Hub Motor", "launchYear": 2023, "badge": null }
+    ]
+  },
+  "Piaggio": {
+    "fullName": "Piaggio Vehicles",
+    "models": [
+      { "name": "Vespa SXL 150", "category": "Premium", "spec": "149.5 cc", "specSub": "10.5 PS @ 7250 rpm", "transmission": "Automatic CVT", "transmissionSub": "V-Belt", "launchYear": 2024, "badge": null },
+      { "name": "Vespa VXL 125", "category": "Premium", "spec": "124.5 cc", "specSub": "9.5 PS @ 7250 rpm", "transmission": "Automatic CVT", "transmissionSub": "V-Belt", "launchYear": 2023, "badge": null }
+    ]
+  }
+}

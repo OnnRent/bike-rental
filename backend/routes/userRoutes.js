@@ -6,7 +6,7 @@ const router = express.Router();
 
 router.get("/", getUsers);
 router.post("/", createUser);
-router.get("/me", requireAuth, getMe);
-router.patch("/me/profile", requireAuth, completeProfile);
+router.get("/me", requireAuth(), getMe);
+router.patch("/me/profile", requireAuth(), completeProfile);
 
 module.exports = router;

@@ -7,6 +7,9 @@ const userSchema = new mongoose.Schema(
     phone: { type: String, required: true, unique: true },
     role: { type: String, enum: ["user", "shop_owner", "admin"], default: "user" },
 
+    // Which shop hub (Location) a shop_owner is assigned to.
+    shopId: { type: mongoose.Schema.Types.ObjectId, ref: "Location", default: null },
+
     // DL number is stored here for now; per CLAUDE.md this must move to
     // client-side field-level encryption before this goes anywhere near production.
     dlNumber: { type: String },

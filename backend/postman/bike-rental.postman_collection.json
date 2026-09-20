@@ -5,76 +5,615 @@
   },
   "item": [
     {
-      "name": "1. Request OTP",
-      "event": [
+      "name": "Auth",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "const data = pm.response.json();",
-              "if (data.otp) pm.environment.set('otp', data.otp);"
-            ]
+          "name": "1. Request OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.otp) pm.environment.set('otp', data.otp);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{phone}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/otp/request"
+          }
+        },
+        {
+          "name": "2. Verify OTP (saves accessToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.accessToken) pm.environment.set('accessToken', data.accessToken);",
+                  "if (data.refreshToken) pm.environment.set('refreshToken', data.refreshToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{phone}}\",\n  \"otp\": \"{{otp}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/otp/verify"
+          }
+        },
+        {
+          "name": "3. Complete Profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Vansh Karnwal\",\n  \"email\": \"you@example.com\",\n  \"dlVerified\": false\n}"
+            },
+            "url": "{{baseUrl}}/users/me/profile"
+          }
+        },
+        {
+          "name": "4. Get My Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/users/me"
           }
         }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"phone\": \"{{phone}}\"\n}"
-        },
-        "url": "{{baseUrl}}/auth/otp/request"
-      }
+      ]
     },
     {
-      "name": "2. Verify OTP (saves accessToken)",
-      "event": [
+      "name": "Bikes",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "const data = pm.response.json();",
-              "if (data.accessToken) pm.environment.set('accessToken', data.accessToken);",
-              "if (data.refreshToken) pm.environment.set('refreshToken', data.refreshToken);"
-            ]
+          "name": "Get Bikes",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/bikes"
           }
         }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"phone\": \"{{phone}}\",\n  \"otp\": \"{{otp}}\"\n}"
-        },
-        "url": "{{baseUrl}}/auth/otp/verify"
-      }
+      ]
     },
     {
-      "name": "3. Complete Profile",
-      "request": {
-        "method": "PATCH",
-        "header": [
-          { "key": "Content-Type", "value": "application/json" },
-          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"name\": \"Vansh Karnwal\",\n  \"email\": \"you@example.com\",\n  \"dlVerified\": false\n}"
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Locations",
+          "item": [
+            {
+              "name": "Create Location (saves locationId)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const data = pm.response.json();",
+                      "if (data._id) pm.environment.set('locationId', data._id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"shopName\": \"ONNRENT Koramangala Hub\",\n  \"state\": \"Karnataka\",\n  \"city\": \"Bengaluru\",\n  \"googleMapLink\": \"https://maps.app.goo.gl/testlink\"\n}"
+                },
+                "url": "{{baseUrl}}/admin/locations"
+              }
+            },
+            {
+              "name": "List Locations (paginated)",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/locations?page=1&limit=10",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["admin", "locations"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "10" },
+                    { "key": "city", "value": "", "disabled": true, "description": "Exact city name, e.g. Bengaluru" },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Partial, case-insensitive shopName match"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Update Location",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"shopName\": \"ONNRENT Koramangala Hub (Updated)\"\n}"
+                },
+                "url": "{{baseUrl}}/admin/locations/{{locationId}}"
+              }
+            },
+            {
+              "name": "Delete Location",
+              "request": {
+                "method": "DELETE",
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "url": "{{baseUrl}}/admin/locations/{{locationId}}"
+              }
+            }
+          ]
         },
-        "url": "{{baseUrl}}/users/me/profile"
-      }
+        {
+          "name": "Shop Owners",
+          "item": [
+            {
+              "name": "Create Shop Owner (saves shopOwnerId)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const data = pm.response.json();",
+                      "if (data._id) pm.environment.set('shopOwnerId', data._id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"Rohan Sharma\",\n  \"phone\": \"9123456780\",\n  \"email\": \"rohan.sharma@example.com\",\n  \"shopId\": \"{{locationId}}\"\n}"
+                },
+                "url": "{{baseUrl}}/admin/shop-owners"
+              }
+            },
+            {
+              "name": "List Shop Owners (paginated)",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/shop-owners?page=1&limit=10",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["admin", "shop-owners"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "10" },
+                    { "key": "search", "value": "", "disabled": true, "description": "Partial match on name or phone" },
+                    {
+                      "key": "sort",
+                      "value": "createdAt:desc",
+                      "disabled": true,
+                      "description": "createdAt:desc (default) or createdAt:asc — sorts by onboarding date"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Update Shop Owner",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"Rohan Sharma (Updated)\"\n}"
+                },
+                "url": "{{baseUrl}}/admin/shop-owners/{{shopOwnerId}}"
+              }
+            },
+            {
+              "name": "Delete Shop Owner",
+              "request": {
+                "method": "DELETE",
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "url": "{{baseUrl}}/admin/shop-owners/{{shopOwnerId}}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stats",
+          "item": [
+            {
+              "name": "Customer Stats",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "url": "{{baseUrl}}/admin/stats/customers"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Vehicles",
+          "item": [
+            {
+              "name": "Create Vehicle (saves vehicleId)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const data = pm.response.json();",
+                      "if (data._id) pm.environment.set('vehicleId', data._id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"brandKey\": \"Honda\",\n  \"modelName\": \"Activa 6G\",\n  \"year\": 2024\n}"
+                },
+                "url": "{{baseUrl}}/admin/vehicles",
+                "description": "brandKey and modelName must match a brand/model in backend/data/indianVehicles.json — all specs (category, displacement, transmission, badge) are looked up server-side, not client-supplied. year is optional and defaults to the model's launchYear."
+              }
+            },
+            {
+              "name": "Catalogue Stats",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "url": "{{baseUrl}}/admin/vehicles/stats",
+                "description": "Powers the Master Vehicle Catalogue page's stat pills: approvedModels, hubAdoptionShops, evFleetSharePercent, and categoryCounts. Always computed unfiltered."
+              }
+            },
+            {
+              "name": "List Vehicles (paginated)",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/vehicles?page=1&limit=10",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["admin", "vehicles"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "10" },
+                    {
+                      "key": "category",
+                      "value": "Scooter",
+                      "disabled": true,
+                      "description": "Scooter | Cruiser / Geared | E-Bike | Premium"
+                    },
+                    { "key": "brandKey", "value": "Honda", "disabled": true },
+                    { "key": "search", "value": "", "disabled": true, "description": "Matches name, brand, or spec" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Get Vehicle by Id",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "url": "{{baseUrl}}/admin/vehicles/{{vehicleId}}"
+              }
+            },
+            {
+              "name": "Update Vehicle (change model/year)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"brandKey\": \"Honda\",\n  \"modelName\": \"Activa 125\",\n  \"year\": 2024\n}"
+                },
+                "url": "{{baseUrl}}/admin/vehicles/{{vehicleId}}"
+              }
+            },
+            {
+              "name": "Set Vehicle Images (up to 4)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"images\": [\n    \"https://example.com/vehicle-front.jpg\",\n    \"https://example.com/vehicle-side.jpg\"\n  ]\n}"
+                },
+                "url": "{{baseUrl}}/admin/vehicles/{{vehicleId}}/images",
+                "description": "Array can have 0-4 URLs; missing slots are padded with null."
+              }
+            },
+            {
+              "name": "Add/Update Shop Listing (admin, any shop)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"shopId\": \"{{locationId}}\",\n  \"quantity\": 3,\n  \"dailyRate\": 450,\n  \"weeklyDiscount\": 10,\n  \"deposit\": 2000,\n  \"minDurationHours\": 4\n}"
+                },
+                "url": "{{baseUrl}}/admin/vehicles/{{vehicleId}}/shops",
+                "description": "Admin must supply shopId. A shop_owner calling this instead ignores any shopId in the body and always uses their own assigned shop. Upserts by shopId — calling again updates quantity/charges. dailyRate is required (>0); weeklyDiscount/deposit/minDurationHours are optional."
+              }
+            },
+            {
+              "name": "Remove Shop Listing",
+              "request": {
+                "method": "DELETE",
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "url": "{{baseUrl}}/admin/vehicles/{{vehicleId}}/shops/{{locationId}}",
+                "description": "Admin: the :shopId in the URL is used. shop_owner: the URL segment is ignored and their own shop is removed instead."
+              }
+            },
+            {
+              "name": "Delete Vehicle",
+              "request": {
+                "method": "DELETE",
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "url": "{{baseUrl}}/admin/vehicles/{{vehicleId}}"
+              }
+            },
+            {
+              "name": "My Fleet — List (shop_owner)",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/vehicles/mine?page=1&limit=10",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["admin", "vehicles", "mine"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "10" },
+                    { "key": "brandKey", "value": "Honda", "disabled": true },
+                    { "key": "year", "value": "2024", "disabled": true },
+                    { "key": "search", "value": "", "disabled": true, "description": "Matches name or brand" },
+                    {
+                      "key": "shopId",
+                      "value": "{{locationId}}",
+                      "disabled": true,
+                      "description": "Admin only — required to view a specific shop's fleet. shop_owner always sees their own shop; this param is ignored for them."
+                    }
+                  ]
+                },
+                "description": "Vehicles the caller's own shop has listed, with that shop's quantity/dailyRate/weeklyDiscount/deposit/minDurationHours flattened onto each item."
+              }
+            },
+            {
+              "name": "My Fleet — Stats (shop_owner)",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "url": "{{baseUrl}}/admin/vehicles/mine/stats",
+                "description": "Returns totalModels, totalUnits, and the full unfiltered brands[]/years[] lists (for populating filter dropdowns) for the caller's own shop."
+              }
+            }
+          ]
+        }
+      ]
     },
     {
-      "name": "Get Bikes",
-      "request": {
-        "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
-        "url": "{{baseUrl}}/bikes"
-      }
+      "name": "Bookings",
+      "item": [
+        {
+          "name": "Fleet Availability (Walk-in modal)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/availability?pickupAt=2026-10-01T10:00:00.000Z&returnAt=2026-10-03T10:00:00.000Z",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings", "availability"],
+              "query": [
+                { "key": "pickupAt", "value": "2026-10-01T10:00:00.000Z" },
+                { "key": "returnAt", "value": "2026-10-03T10:00:00.000Z" },
+                { "key": "search", "value": "", "disabled": true },
+                {
+                  "key": "shopId",
+                  "value": "{{locationId}}",
+                  "disabled": true,
+                  "description": "Admin only. shop_owner is always scoped to their own shop."
+                }
+              ]
+            },
+            "description": "Returns every vehicle the shop has listed, with availableUnits = quantity minus bookings (hold/confirmed/active) that overlap the given window — the exact same overlap query createBooking uses, so this never overstates availability. Powers the Walk-in Rent modal's fleet grid."
+          }
+        },
+        {
+          "name": "Create Booking / Hold (user, saves bookingId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data._id) pm.environment.set('bookingId', data._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shopId\": \"{{locationId}}\",\n  \"vehicleId\": \"{{vehicleId}}\",\n  \"pickupAt\": \"2026-10-01T10:00:00.000Z\",\n  \"returnAt\": \"2026-10-03T10:00:00.000Z\"\n}"
+            },
+            "url": "{{baseUrl}}/bookings",
+            "description": "Called as role=user. Atomically checks the shop's listed quantity for this vehicle against overlapping hold/confirmed/active bookings in the requested window (MongoDB transaction — prevents double-booking), then creates a 10-minute hold. Pricing is snapshotted from the shop's current Vehicle listing. Fails with 409 NO_AVAILABILITY if every unit is already booked for that window, or 422 if the vehicle isn't listed at that shop or the window is shorter than the shop's minDurationHours."
+          }
+        },
+        {
+          "name": "Confirm Booking (user)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"method\": \"cash\"\n}"
+            },
+            "url": "{{baseUrl}}/bookings/{{bookingId}}/confirm",
+            "description": "method: \"cash\" | \"online\". hold -> confirmed. Fails with 409 HOLD_EXPIRED if called after the 10-minute hold window (and flips the booking to \"expired\")."
+          }
+        },
+        {
+          "name": "Complete Pickup (shop_owner)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"odometerIn\": 14210,\n  \"fuelInPercent\": 100,\n  \"plateVerified\": \"GA 07 AB 2026\",\n  \"licenseVerified\": true,\n  \"photos\": [\"https://example.com/front.jpg\"],\n  \"checklist\": [\n    { \"label\": \"Physical Body Inspection\", \"checked\": true },\n    { \"label\": \"Helmets Returned\", \"checked\": true }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/bookings/{{bookingId}}/pickup",
+            "description": "confirmed -> active. Only the booking's own shop_owner (or admin) can call this. licenseVerified must be true or this returns 422 LICENSE_NOT_VERIFIED — matches the shop app's manual verification gate."
+          }
+        },
+        {
+          "name": "Complete Return (shop_owner)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"odometerOut\": 14480,\n  \"fuelOutPercent\": 85,\n  \"charges\": [\n    { \"key\": \"km\", \"label\": \"Extra Distance\", \"amount\": 160 },\n    { \"key\": \"fuel\", \"label\": \"Fuel Shortfall\", \"amount\": 95 }\n  ],\n  \"checklist\": [\n    { \"label\": \"Physical Body Inspection\", \"checked\": true }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/bookings/{{bookingId}}/return",
+            "description": "active -> completed. kmTraveled/freeKmLimit/overageKm are always server-computed from odometerIn/odometerOut (never trusted from the client) — only the itemized charge amounts come from the request. extraPaymentTotal is always written, even 0. netSettlement = deposit − extraPaymentTotal."
+          }
+        },
+        {
+          "name": "Cancel Booking",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/bookings/{{bookingId}}/cancel",
+            "description": "hold or confirmed -> cancelled. Callable by the booking's own user, the booking's own shop_owner, or admin."
+          }
+        },
+        {
+          "name": "List Bookings (paginated, tabs)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/bookings?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                {
+                  "key": "tab",
+                  "value": "today",
+                  "disabled": true,
+                  "description": "today | upcoming | active | completed — mirrors the Shop Bookings page tabs"
+                },
+                { "key": "status", "value": "", "disabled": true, "description": "Direct status filter, overrides tab" },
+                { "key": "search", "value": "", "disabled": true, "description": "Matches renter name/phone or vehicle name" },
+                {
+                  "key": "shopId",
+                  "value": "{{locationId}}",
+                  "disabled": true,
+                  "description": "Admin only. shop_owner is always scoped to their own shop; user is always scoped to their own bookings."
+                }
+              ]
+            },
+            "description": "Role-scoped automatically: admin sees everything (optionally filtered by shopId), shop_owner sees only their shop's bookings, user sees only their own bookings."
+          }
+        },
+        {
+          "name": "Get Booking by Id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/bookings/{{bookingId}}"
+          }
+        },
+        {
+          "name": "Booking Stats (admin, shop_owner)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings", "stats"],
+              "query": [
+                {
+                  "key": "shopId",
+                  "value": "{{locationId}}",
+                  "disabled": true,
+                  "description": "Admin only, for platform-wide vs one shop's numbers. shop_owner is always scoped to their own shop."
+                }
+              ]
+            },
+            "description": "Powers the Bookings page's 4 stat cards: totalBookings (+ trendPercent vs last week), activeRentals, todaysPickups (+ completed today), pendingReturns (+ overdue)."
+          }
+        }
+      ]
     }
   ]
 }

@@ -11,7 +11,9 @@ export default function CompleteProfile() {
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [method, setMethod] = useState("digilocker");
+  // DigiLocker verification isn't wired up yet — default to the option that
+  // actually works, and the DigiLocker button itself is locked below.
+  const [method, setMethod] = useState("shop");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -205,16 +207,10 @@ export default function CompleteProfile() {
                     <span className="identity-section__hint">Required to book</span>
                   </div>
 
-                  <button
-                    className={`id-option ${method === "digilocker" ? "id-option--selected" : ""}`}
-                    onClick={() => setMethod("digilocker")}
-                    type="button"
-                  >
+                  <button className="id-option id-option--locked" disabled title="DigiLocker verification isn't available yet" type="button">
                     <div className="id-option__top">
                       <div className="id-option__left">
-                        <span className={`id-option__radio ${method === "digilocker" ? "id-option__radio--selected" : ""}`}>
-                          {method === "digilocker" && <span className="id-option__radio-dot" />}
-                        </span>
+                        <span className="id-option__radio" />
                         <div className="id-option__body">
                           <div className="id-option__title-row">
                             <span className="id-option__title">DigiLocker Verification</span>
@@ -224,16 +220,19 @@ export default function CompleteProfile() {
                           </p>
                         </div>
                       </div>
-                      <span className="id-option__badge id-option__badge--primary">Recommended</span>
+                      <span className="id-option__badge id-option__badge--locked">
+                        <Icon name="lock" size={11} color="#747686" />
+                        Locked
+                      </span>
                     </div>
                     <div className="id-option__meta">
                       <span className="id-option__meta-left">
-                        <Icon name="shield" size={13} color="#0034A8" />
+                        <Icon name="shield" size={13} color="#747686" />
                         Auto-fills DL number &amp; name
                       </span>
                       <span className="id-option__meta-right">
-                        <Icon name="check" size={10} color="#004C1D" />
-                        Synced
+                        <Icon name="lock" size={10} color="#747686" />
+                        Not available yet
                       </span>
                     </div>
                   </button>

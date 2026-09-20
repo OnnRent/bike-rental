@@ -1,0 +1,582 @@
+/* ---------- Return timestamp schedule box ---------- */
+
+.rt-schedule-box {
+  background: #f1f3ff;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  justify-content: center;
+}
+.rt-schedule-box div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+.rt-schedule-box div > span:first-child {
+  color: #747686;
+}
+.rt-schedule-box div > span:last-child {
+  font-weight: 600;
+  color: #141b2b;
+}
+.rt-schedule-box__good {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #004c1d !important;
+}
+
+/* ---------- Badges ---------- */
+
+.rt-badge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-weight: 700;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.rt-badge--error {
+  background: #ffdad6;
+  color: #ba1a1a;
+}
+
+/* ---------- Mileage metrics ---------- */
+
+.rt-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.rt-metric {
+  background: #f1f3ff;
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rt-metric span {
+  font-size: 11px;
+  color: #747686;
+}
+.rt-metric strong {
+  font-size: 15px;
+  color: #141b2b;
+}
+.rt-metric--highlight {
+  background: #e1e8fd;
+}
+.rt-metric--highlight span,
+.rt-metric--highlight strong {
+  color: #0034a8;
+}
+
+.rt-bar-block {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rt-bar-block__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #747686;
+}
+.rt-bar-block__pct {
+  font-weight: 700;
+  color: #141b2b;
+}
+.rt-bar-block__pct--error {
+  color: #ba1a1a;
+}
+.rt-bar {
+  height: 10px;
+  border-radius: 9999px;
+  background: #f1f3ff;
+  overflow: hidden;
+  display: flex;
+}
+.rt-bar__fill {
+  height: 100%;
+  background: #1a4bd1;
+}
+.rt-bar__over {
+  height: 100%;
+  background: #ba1a1a;
+}
+
+.rt-overage-box {
+  margin-top: 14px;
+  background: rgba(186, 26, 26, 0.08);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rt-overage-box div {
+  flex: 1;
+  min-width: 0;
+}
+.rt-overage-box p {
+  margin: 0;
+  font-weight: 700;
+  font-size: 13px;
+  color: #93000a;
+}
+.rt-overage-box span {
+  font-size: 12px;
+  color: #93000a;
+}
+.rt-overage-box strong {
+  font-size: 16px;
+  color: #ba1a1a;
+  white-space: nowrap;
+}
+
+/* ---------- Fuel gauge ---------- */
+
+.rt-fuel-grid {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: 16px;
+  align-items: center;
+}
+.rt-fuel-gauge {
+  background: #f1f3ff;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.rt-fuel-gauge__value {
+  font-size: 28px;
+  font-weight: 700;
+  color: #0034a8;
+}
+.rt-fuel-gauge__label {
+  font-size: 11px;
+  color: #747686;
+}
+.rt-fuel-slider {
+  width: 100%;
+  margin-top: 8px;
+  accent-color: #0034a8;
+}
+.rt-fuel-gauge__ticks {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #747686;
+  margin-top: 2px;
+}
+
+.rt-fuel-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rt-fuel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #f1f3ff;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.rt-fuel-row span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #141b2b;
+}
+.rt-fuel-row strong {
+  color: #141b2b;
+}
+.rt-fuel-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+.rt-fuel-dot--good {
+  background: #62df7d;
+}
+.rt-fuel-dot--primary {
+  background: #0034a8;
+}
+.rt-fuel-row--total {
+  background: #e1e8fd;
+}
+.rt-fuel-row--total div {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+}
+.rt-fuel-row--total div span {
+  font-size: 11px;
+  color: #747686;
+}
+
+/* ---------- Vehicle summary (right col, step 1) ---------- */
+
+.rt-vehicle-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rt-vehicle-summary__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rt-vehicle-summary__top div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rt-vehicle-summary__top span {
+  font-size: 11px;
+  color: #747686;
+}
+.rt-vehicle-summary__top strong {
+  font-size: 14px;
+  color: #141b2b;
+}
+.rt-plate {
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #f1f3ff;
+  font-family: monospace;
+  font-weight: 700;
+  font-size: 12px;
+  color: #141b2b;
+  white-space: nowrap;
+}
+.rt-vehicle-summary__spec {
+  font-size: 11px;
+  color: #747686;
+}
+
+/* ---------- Checklist (right col, step 1) ---------- */
+
+.rt-checklist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rt-checklist-head > span:first-child {
+  font-weight: 700;
+  font-size: 14px;
+  color: #141b2b;
+}
+.rt-checklist-head__status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #747686;
+}
+.rt-checklist-head__status--good {
+  color: #004c1d;
+}
+.rt-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rt-checklist-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f1f3ff;
+  border-radius: 10px;
+  padding: 10px;
+  cursor: pointer;
+}
+.rt-checklist-row input {
+  width: 18px;
+  height: 18px;
+  accent-color: #0034a8;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.rt-checklist-row div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rt-checklist-row div span:first-child {
+  font-weight: 600;
+  font-size: 13px;
+  color: #141b2b;
+}
+.rt-checklist-row div span:last-child {
+  font-size: 11px;
+  color: #747686;
+}
+
+/* ---------- Settlement page: header pills ---------- */
+
+.rt-quick-pills {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.rt-quick-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #ffffff;
+  box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
+  border-radius: 12px;
+  padding: 8px 14px;
+}
+.rt-quick-pill div {
+  display: flex;
+  flex-direction: column;
+}
+.rt-quick-pill span {
+  font-size: 11px;
+  color: #747686;
+}
+.rt-quick-pill strong {
+  font-size: 13px;
+  color: #141b2b;
+  white-space: nowrap;
+}
+.rt-quick-pill__good {
+  color: #004c1d !important;
+}
+
+/* ---------- Itemized charges ---------- */
+
+.rt-waive-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: none;
+  color: #0034a8;
+  font-weight: 600;
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+.rt-waive-btn:hover {
+  background: #f1f3ff;
+}
+
+.rt-charge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rt-charge-row {
+  background: #f1f3ff;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.rt-charge-row__left {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.rt-charge-row__icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.rt-charge-row__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.rt-charge-row__title span:first-child {
+  font-weight: 700;
+  font-size: 14px;
+  color: #141b2b;
+}
+.rt-charge-row__tag {
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: #e1e8fd;
+  color: #0034a8;
+  font-weight: 600;
+  font-size: 11px;
+}
+.rt-charge-row__note {
+  font-size: 12px;
+  color: #747686;
+  display: block;
+  margin-top: 2px;
+}
+.rt-charge-row__right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.rt-charge-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.rt-charge-input span {
+  position: absolute;
+  left: 12px;
+  color: #747686;
+  font-weight: 600;
+}
+.rt-charge-input input {
+  width: 110px;
+  height: 44px;
+  padding: 0 12px 0 26px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: none;
+  font-size: 15px;
+  font-weight: 700;
+  color: #141b2b;
+  text-align: right;
+  outline: none;
+}
+.rt-charge-row__right button {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #747686;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rt-charge-row__right button:hover {
+  background: #e1e8fd;
+  color: #ba1a1a;
+}
+
+/* ---------- Settlement summary (right col, step 2) ---------- */
+
+.rt-settlement-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rt-settlement-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: #747686;
+}
+.rt-settlement-row span:last-child {
+  font-weight: 600;
+  color: #141b2b;
+}
+.rt-settlement-divider {
+  height: 1px;
+  background: #e1e8fd;
+  margin: 2px 0;
+}
+.rt-settlement-row--total span {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  color: #141b2b !important;
+}
+
+.rt-net-box {
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rt-net-box--refund {
+  background: rgba(0, 76, 29, 0.08);
+}
+.rt-net-box--collect {
+  background: rgba(186, 26, 26, 0.08);
+}
+.rt-net-box div span {
+  display: block;
+  font-weight: 700;
+  font-size: 13px;
+  color: #141b2b;
+}
+.rt-net-box div p {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: #747686;
+}
+.rt-net-box strong {
+  font-size: 20px;
+  white-space: nowrap;
+}
+.rt-net-box--refund strong {
+  color: #004c1d;
+}
+.rt-net-box--collect strong {
+  color: #ba1a1a;
+}
+
+/* ---------- Responsive (must stay last so overrides win the cascade) ---------- */
+
+@media (max-width: 900px) {
+  .rt-fuel-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .rt-metric-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .rt-charge-row {
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+  }
+  .rt-charge-row__right {
+    justify-content: flex-end;
+  }
+  .pk-header__left {
+    flex-wrap: wrap;
+  }
+}

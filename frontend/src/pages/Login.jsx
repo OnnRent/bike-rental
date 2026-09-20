@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../services/api";
 import { Icon } from "../components/Icon";
+import { getPostLoginPath } from "../utils/roleRouting";
 import loginHero from "../assets/login.svg";
 import "../styles/login.css";
 
@@ -195,9 +196,7 @@ export default function Login() {
       });
       localStorage.setItem("accessToken", res.accessToken);
       localStorage.setItem("refreshToken", res.refreshToken);
-      // Profile-completion gate for now is "has a name" — DL verification
-      // status isn't used here yet, that's handled later.
-      navigate(res.user?.name ? "/" : "/complete-profile");
+      navigate(getPostLoginPath(res.user));
     } catch (err) {
       setError({ title: err.message, text: err.body?.attemptsLeft != null ? "Try again or resend the OTP." : "" });
       setOtpDigits(Array(6).fill(""));

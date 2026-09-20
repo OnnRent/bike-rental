@@ -1,0 +1,122 @@
+const mongoose = require("mongoose");
+
+const eventSchema = new mongoose.Schema(
+  {
+    type: { type: String, required: true },
+    at: { type: Date, default: Date.now },
+    by: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    meta: { type: mongoose.Schema.Types.Mixed },
+  },
+  { _id: false },
+);
+
+const chargeLineSchema = new mongoose.Schema(
+  {
+    key: { type: String, required: true },
+    label: { type: String, required: true },
+    amount: { type: Number, required: true, min: 0 },
+  },
+  { _id: false },
+);
+
+const checklistItemSchema = new mongoose.Schema(
+  {
+    label: { type: String, required: true },
+    checked: { type: Boolean, default: false },
+  },
+  { _id: false },
+);
+
+const bookingSchema = new mongoose.Schema(
+  {
+    // Scope + parties. shopId on every tenant document, per project convention.
+    shopId: { type: mongoose.Schema.Types.ObjectId, ref: "Location", required: true, index: true },
+    vehicleId: { type: mongoose.Schema.Types.ObjectId, ref: "Vehicle", required: true, index: true },
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+
+    // Snapshots — copied at booking time so later catalogue/profile edits never
+    // rewrite booking history (matches how Vehicle listings already snapshot).
+    shopSnapshot: {
+      shopName: String,
+      city: String,
+      state: String,
+    },
+    vehicleSnapshot: {
+      name: String,
+      brand: String,
+      category: String,
+      spec: String,
+      transmission: String,
+      plate: { type: String, default: null }, // filled in at pickup once assigned
+    },
+    userSnapshot: {
+      name: String,
+      phone: String,
+    },
+
+    // Schedule
+    pickupAt: { type: Date, required: true },
+    returnAt: { type: Date, required: true },
+
+    // Pricing snapshot, copied from the shop's Vehicle listing at hold time.
+    pricing: {
+      dailyRate: { type: Number, required: true, min: 0 },
+      weeklyDiscount: { type: Number, default: 0, min: 0, max: 100 },
+      deposit: { type: Number, default: 0, min: 0 },
+      minDurationHours: { type: Number, default: 4 },
+      estimatedAmount: { type: Number, required: true, min: 0 }, // pre-tax rental estimate at hold time
+    },
+
+    payment: {
+      method: { type: String, enum: ["cash", "online", null], default: null },
+      status: { type: String, enum: ["pending", "paid", "refunded"], default: "pending" },
+      reference: { type: String, default: null },
+    },
+
+    // hold(10 min) -> confirmed -> active(pickup) -> completed(return).
+    // hold -> expired. confirmed -> cancelled. Only hold/confirmed/active
+    // occupy inventory (checked by the overlap query in the controller).
+    status: {
+      type: String,
+      enum: ["hold", "confirmed", "active", "completed", "expired", "cancelled"],
+      default: "hold",
+      index: true,
+    },
+    holdExpiresAt: { type: Date, default: null },
+
+    pickup: {
+      completedAt: { type: Date, default: null },
+      odometerIn: { type: Number, default: null },
+      fuelInPercent: { type: Number, default: null },
+      plateVerified: { type: String, default: null },
+      licenseVerified: { type: Boolean, default: false },
+      photos: { type: [String], default: () => [null, null, null, null] },
+      checklist: { type: [checklistItemSchema], default: [] },
+    },
+
+    // extraPayment is always written on return, even at ₹0 — never omitted.
+    return: {
+      completedAt: { type: Date, default: null },
+      odometerOut: { type: Number, default: null },
+      fuelOutPercent: { type: Number, default: null },
+      kmTraveled: { type: Number, default: null },
+      freeKmLimit: { type: Number, default: null },
+      overageKm: { type: Number, default: null },
+      charges: { type: [chargeLineSchema], default: [] },
+      extraPaymentTotal: { type: Number, default: null },
+      netSettlement: { type: Number, default: null }, // deposit - extraPaymentTotal; + = refund, - = additional collection
+      checklist: { type: [checklistItemSchema], default: [] },
+    },
+
+    events: { type: [eventSchema], default: [] },
+  },
+  { timestamps: true },
+);
+
+// Powers the overlap check (same shop + vehicle model, over a time window)
+// and the shop-scoped stats/list endpoints.
+bookingSchema.index({ shopId: 1, vehicleId: 1, status: 1, pickupAt: 1, returnAt: 1 });
+bookingSchema.index({ shopId: 1, status: 1, pickupAt: 1 });
+bookingSchema.index({ userId: 1, status: 1 });
+
+module.exports = mongoose.model("Booking", bookingSchema);
