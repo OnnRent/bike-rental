@@ -26,12 +26,19 @@ export function SiteHeader({ activeNav = "Explore Vehicles", userName = "Kurnia 
     navigate(path);
   }
 
+  function handleLogout() {
+    setMobileOpen(false);
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
+    navigate("/login");
+  }
+
   return (
     <>
       <header className="hm-header">
         <div className="hm-header__inner">
           <button className="hm-hamburger" type="button" onClick={() => setMobileOpen((o) => !o)} aria-label="Open menu">
-            <Icon name={mobileOpen ? "close" : "menu"} size={22} />
+            <Icon name="menu" size={22} />
           </button>
 
           <div className="hm-header__left">
@@ -81,38 +88,53 @@ export function SiteHeader({ activeNav = "Explore Vehicles", userName = "Kurnia 
             )}
           </div>
         </div>
-
-        {mobileOpen && (
-          <div className="hm-mobile-menu">
-            {NAV_LINKS.map((link) =>
-              link.path ? (
-                <button
-                  key={link.label}
-                  type="button"
-                  className={link.label === activeNav ? "hm-mobile-menu__link hm-mobile-menu__link--active" : "hm-mobile-menu__link"}
-                  onClick={() => go(link.path, link.protected)}
-                >
-                  {link.label}
-                </button>
-              ) : (
-                <span key={link.label} className="hm-mobile-menu__link hm-mobile-menu__link--muted">
-                  {link.label}
-                </span>
-              ),
-            )}
-            <a className="hm-mobile-menu__link" href="tel:+911800xxxxxx">
-              <Icon name="phone" size={15} color="#BA1A1A" />
-              24x7 Help
-            </a>
-            {!isLoggedIn && (
-              <button className="hm-mobile-menu__link hm-mobile-menu__link--active" type="button" onClick={() => go("/login")}>
-                <Icon name="user" size={15} color="#0034A8" />
-                Log in
-              </button>
-            )}
-          </div>
-        )}
       </header>
+
+      {mobileOpen && <div className="hm-mobile-overlay" onClick={() => setMobileOpen(false)} />}
+
+      <aside className={mobileOpen ? "hm-mobile-drawer hm-mobile-drawer--open" : "hm-mobile-drawer"}>
+        <div className="hm-mobile-drawer__brand">
+          <div className="hm-brand__icon">
+            <Icon name="twoWheeler" size={18} color="#FFFFFF" />
+          </div>
+          <span className="hm-mobile-drawer__brand-name">ONNRENT</span>
+        </div>
+
+        <nav className="hm-mobile-drawer__nav">
+          {NAV_LINKS.map((link) =>
+            link.path ? (
+              <button
+                key={link.label}
+                type="button"
+                className={link.label === activeNav ? "hm-mobile-drawer__link hm-mobile-drawer__link--active" : "hm-mobile-drawer__link"}
+                onClick={() => go(link.path, link.protected)}
+              >
+                {link.label}
+              </button>
+            ) : (
+              <span key={link.label} className="hm-mobile-drawer__link hm-mobile-drawer__link--muted">
+                {link.label}
+              </span>
+            ),
+          )}
+          <a className="hm-mobile-drawer__link" href="tel:+911800xxxxxx">
+            <Icon name="phone" size={15} color="#BA1A1A" />
+            24x7 Help
+          </a>
+        </nav>
+
+        <div className="hm-mobile-drawer__footer">
+          {isLoggedIn ? (
+            <button className="hm-mobile-drawer__logout" onClick={handleLogout}>
+              Logout
+            </button>
+          ) : (
+            <button className="hm-mobile-drawer__login" onClick={() => go("/login")}>
+              Log in
+            </button>
+          )}
+        </div>
+      </aside>
 
       <AuthRequiredModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} desc="Log in to view and manage your bookings." />
     </>

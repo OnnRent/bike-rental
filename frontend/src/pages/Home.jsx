@@ -63,7 +63,7 @@ function defaultReturn(pickupLocal) {
 
 function Home() {
   const navigate = useNavigate();
-  const [location, setLocation] = useState("Calangute, North Goa");
+  const [location, setLocation] = useState("Haldwani");
 
   const [pickupAt, setPickupAt] = useState(defaultPickup());
   const [returnAt, setReturnAt] = useState(defaultReturn(defaultPickup()));

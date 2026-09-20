@@ -52,10 +52,20 @@ export function LocationPicker({ value, onChange }) {
       let left = rect.left;
       const maxLeft = window.innerWidth - width - 8;
       if (left > maxLeft) left = Math.max(8, maxLeft);
-      const height = 380;
-      let top = rect.bottom + 8;
-      if (top + height > window.innerHeight - 8) top = Math.max(8, rect.top - height - 8);
-      setPanelPos({ top, left, width });
+
+      const preferredHeight = 380;
+      const spaceBelow = window.innerHeight - rect.bottom - 16;
+      const spaceAbove = rect.top - 16;
+
+      let top, maxHeight;
+      if (spaceBelow >= 220 || spaceBelow >= spaceAbove) {
+        top = rect.bottom + 8;
+        maxHeight = Math.max(160, Math.min(preferredHeight, spaceBelow));
+      } else {
+        maxHeight = Math.max(160, Math.min(preferredHeight, spaceAbove));
+        top = Math.max(8, rect.top - maxHeight - 8);
+      }
+      setPanelPos({ top, left, width, maxHeight });
     }
     place();
     window.addEventListener("resize", place);
@@ -99,7 +109,10 @@ export function LocationPicker({ value, onChange }) {
       </button>
 
       {open && panelPos && (
-        <div className="lp__panel" style={{ position: "fixed", top: panelPos.top, left: panelPos.left, width: panelPos.width }}>
+        <div
+          className="lp__panel"
+          style={{ position: "fixed", top: panelPos.top, left: panelPos.left, width: panelPos.width, maxHeight: panelPos.maxHeight }}
+        >
           <div className="lp__head">
             <div>
               <span className="lp__head-title">Select a city</span>
