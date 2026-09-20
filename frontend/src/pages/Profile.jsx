@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiFetch } from "../services/api";
+import { useRequireCompleteProfile } from "../hooks/useRequireCompleteProfile";
 import { Icon } from "../components/Icon";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
@@ -53,9 +54,7 @@ export default function Profile() {
   const [dlDraft, setDlDraft] = useState("");
   const [savingField, setSavingField] = useState(null);
 
-  useEffect(() => {
-    if (!localStorage.getItem("accessToken")) navigate("/login");
-  }, [navigate]);
+  useRequireCompleteProfile(navigate);
 
   useEffect(() => {
     async function load() {

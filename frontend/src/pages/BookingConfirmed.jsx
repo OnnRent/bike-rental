@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { apiDownload } from "../services/api";
+import { useRequireCompleteProfile } from "../hooks/useRequireCompleteProfile";
 import { Icon } from "../components/Icon";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
@@ -28,9 +29,7 @@ export default function BookingConfirmed() {
   const booking = state.booking;
   const vehicle = state.vehicle;
 
-  useEffect(() => {
-    if (!localStorage.getItem("accessToken")) navigate("/login");
-  }, [navigate]);
+  useRequireCompleteProfile(navigate);
 
   const [copied, setCopied] = useState(false);
   const [downloadingInvoice, setDownloadingInvoice] = useState(false);
