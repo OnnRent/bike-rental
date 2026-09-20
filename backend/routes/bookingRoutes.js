@@ -3,6 +3,7 @@ const requireAuth = require("../middleware/auth");
 const {
   getFleetAvailability,
   createBooking,
+  createWalkInBooking,
   createRazorpayOrder,
   confirmBooking,
   completePickup,
@@ -16,10 +17,11 @@ const {
 
 const router = express.Router();
 
-// Fixed segments (/stats, /availability) must be registered before /:id or
-// Express would treat them as an id param.
+// Fixed segments (/stats, /availability, /walkin) must be registered before
+// /:id or Express would treat them as an id param.
 router.get("/stats", requireAuth(["admin", "shop_owner"]), getBookingStats);
 router.get("/availability", requireAuth(["admin", "shop_owner"]), getFleetAvailability);
+router.post("/walkin", requireAuth(["admin", "shop_owner"]), createWalkInBooking);
 
 router.post("/", requireAuth(["user"]), createBooking);
 router.get("/", requireAuth(["admin", "shop_owner", "user"]), getBookings);

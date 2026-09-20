@@ -1,17 +1,13 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { apiFetch } from "../../services/api";
 import { Icon } from "../../components/Icon";
 import "../../styles/shop-pickup-inspection.css";
 
-// Dummy — mirrors the fixed booking record used on the detail page.
-const BOOKING = {
-  renter: "Kurnia Lee",
-  phone: "+91 98234 11092",
-  vehicle: "Honda Activa 6G (DLX)",
-  vehicleSpec: "110cc • Automatic Petrol",
-  registeredPlate: "GA 07 AB 2026",
-  dlNumber: "GA04 20230004521",
-};
+// Photo capture isn't wired up yet (no S3 presigned-upload pipeline in place)
+// — hidden for now, not deleted. Flip this back on once that's built; the
+// INITIAL_PHOTOS state and capture/retake handlers below are kept as-is.
+const SHOW_PHOTO_CAPTURE = false;
 
 const INITIAL_PHOTOS = [
   { key: "front", label: "Front Angle", captured: true },
@@ -23,20 +19,41 @@ const INITIAL_PHOTOS = [
 export default function ShopPickupInspection() {
   const navigate = useNavigate();
   const { bookingId } = useParams();
+  const token = localStorage.getItem("accessToken");
 
-  const [timestamp, setTimestamp] = useState("24 Oct 2026, 09:15 AM");
+  const [booking, setBooking] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+
   const [photos, setPhotos] = useState(INITIAL_PHOTOS);
-  const [speedoCaptured, setSpeedoCaptured] = useState(true);
-  const [startKm, setStartKm] = useState("14,210 km");
-  const [plateCaptured, setPlateCaptured] = useState(true);
-  const [plateInput, setPlateInput] = useState(BOOKING.registeredPlate);
+  const [odometerIn, setOdometerIn] = useState("");
+  const [plateInput, setPlateInput] = useState("");
   const [licenseVerified, setLicenseVerified] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
   const [done, setDone] = useState(false);
 
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setLoadError(null);
+    apiFetch(`/bookings/${bookingId}`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((data) => {
+        if (!cancelled) setBooking(data);
+      })
+      .catch((err) => {
+        if (!cancelled) setLoadError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [bookingId, token]);
+
   const capturedCount = photos.filter((p) => p.captured).length;
-  const plateMatches = plateInput.trim().toUpperCase() === BOOKING.registeredPlate.toUpperCase();
-  const allReady = capturedCount === photos.length && speedoCaptured && plateCaptured && plateMatches && licenseVerified;
+  const allReady = Boolean(odometerIn) && Number(odometerIn) >= 0 && plateInput.trim().length > 0 && licenseVerified;
 
   function capturePhoto(key) {
     setPhotos((prev) => prev.map((p) => (p.key === key ? { ...p, captured: true } : p)));
@@ -45,26 +62,60 @@ export default function ShopPickupInspection() {
     setPhotos((prev) => prev.map((p) => (p.key === key ? { ...p, captured: false } : p)));
   }
 
-  function handleComplete() {
+  async function handleComplete() {
     if (!allReady) return;
     setSubmitting(true);
-    setTimeout(() => {
-      setSubmitting(false);
+    setSubmitError(null);
+    try {
+      const updated = await apiFetch(`/bookings/${bookingId}/pickup`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          odometerIn: Number(odometerIn),
+          plateVerified: plateInput.trim(),
+          licenseVerified,
+        }),
+      });
+      setBooking(updated);
       setDone(true);
       setTimeout(() => navigate("/shop/bookings"), 1200);
-    }, 500);
+    } catch (err) {
+      setSubmitError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   const progressSteps = useMemo(
     () => [
       { label: "Driving License Verified", done: licenseVerified },
-      { label: "Handover Timestamp", done: Boolean(timestamp) },
-      { label: `Vehicle Photos (${capturedCount}/4)`, done: capturedCount === 4 },
-      { label: "Speedometer & Departure KM", done: speedoCaptured },
-      { label: "Number Plate Verification", done: plateCaptured && plateMatches },
+      { label: "Departure Odometer Reading", done: Boolean(odometerIn) },
+      { label: "Number Plate Entered", done: plateInput.trim().length > 0 },
     ],
-    [licenseVerified, timestamp, capturedCount, speedoCaptured, plateCaptured, plateMatches],
+    [licenseVerified, odometerIn, plateInput],
   );
+
+  if (loading) {
+    return (
+      <div className="pk-page">
+        <div className="pk-card">Loading booking...</div>
+      </div>
+    );
+  }
+  if (loadError || !booking) {
+    return (
+      <div className="pk-page">
+        <div className="pk-card">{loadError || "Booking not found"}</div>
+      </div>
+    );
+  }
+
+  const renter = booking.userSnapshot?.name || "—";
+  const phone = booking.userSnapshot?.phone || "—";
+  const vehicleName = booking.vehicleSnapshot?.name || "—";
+  const vehicleSpec = [booking.vehicleSnapshot?.spec, booking.vehicleSnapshot?.transmission].filter(Boolean).join(" • ");
+  const dlNumber = booking.userId?.dlNumber || null;
+  const dlVerifiedOnFile = Boolean(booking.userId?.dlVerified);
 
   return (
     <div className="pk-page">
@@ -72,7 +123,7 @@ export default function ShopPickupInspection() {
         <Link to="/shop/bookings">Bookings</Link>
         <Icon name="chevronRight" size={14} />
         <Link to={`/shop/bookings/${bookingId}`} className="pk-breadcrumb__chip">
-          #{bookingId} ({BOOKING.renter})
+          #{bookingId.slice(-6).toUpperCase()} ({renter})
         </Link>
         <Icon name="chevronRight" size={14} />
         <span className="pk-breadcrumb__current">Pickup Hand-over</span>
@@ -101,34 +152,66 @@ export default function ShopPickupInspection() {
             <div className="pk-step-head">
               <div className="pk-step-head__left">
                 <span className="pk-step-num">1</span>
-                <h2>Handover Timestamp &amp; Vehicle Context</h2>
+                <h2>Vehicle Context</h2>
               </div>
               <span className="pk-required">Required Field</span>
             </div>
             <div className="pk-step1-grid">
-              <div className="pk-field">
-                <label>Departure Timestamp</label>
-                <div className="pk-input-wrap">
-                  <Icon name="clock" size={18} color="#0034A8" />
-                  <input type="text" value={timestamp} onChange={(e) => setTimestamp(e.target.value)} />
-                </div>
-                <p className="pk-hint">Auto-stamped via GPS depot check-in; manual override permitted</p>
-              </div>
               <div className="pk-quick-vehicle">
                 <div className="pk-quick-vehicle__thumb">
                   <Icon name="twoWheeler" size={26} color="#3f58b2" />
                 </div>
                 <div className="pk-quick-vehicle__body">
-                  <span className="pk-quick-vehicle__name">{BOOKING.vehicle}</span>
-                  <span className="pk-quick-vehicle__spec">{BOOKING.vehicleSpec}</span>
-                  <span className="pk-quick-vehicle__ready">
-                    <Icon name="checkCircle" size={13} />
-                    Pre-cleaned &amp; Tank 100%
-                  </span>
+                  <span className="pk-quick-vehicle__name">{vehicleName}</span>
+                  <span className="pk-quick-vehicle__spec">{vehicleSpec}</span>
                 </div>
               </div>
             </div>
           </section>
+
+          {/* Photo capture — hidden for now, kept for later */}
+          {SHOW_PHOTO_CAPTURE && (
+            <section className="pk-card">
+              <div className="pk-step-head">
+                <div className="pk-step-head__left">
+                  <span className="pk-step-num">2</span>
+                  <div>
+                    <h2>Vehicle Photos Capture Grid</h2>
+                    <p className="pk-step-desc">All 4 quadrant photos are time-stamped &amp; signed for liability protection</p>
+                  </div>
+                </div>
+                <span className="pk-progress-badge">{capturedCount}/4 Captured</span>
+              </div>
+              <div className="pk-photo-grid">
+                {photos.map((p) =>
+                  p.captured ? (
+                    <div className="pk-photo-slot pk-photo-slot--done" key={p.key}>
+                      <div className="pk-photo-slot__preview">
+                        <Icon name="twoWheeler" size={28} color="#869efd" />
+                        <span className="pk-photo-slot__check">
+                          <Icon name="check" size={12} color="#FFFFFF" />
+                        </span>
+                      </div>
+                      <div className="pk-photo-slot__footer">
+                        <span>{p.label}</span>
+                        <button title="Retake" onClick={() => retakePhoto(p.key)}>
+                          <Icon name="refresh" size={15} />
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button className="pk-photo-slot pk-photo-slot--empty" key={p.key} onClick={() => capturePhoto(p.key)}>
+                      <span className="pk-photo-slot__camera">
+                        <Icon name="camera" size={22} color="#0034A8" />
+                      </span>
+                      <span className="pk-photo-slot__label">{p.label}</span>
+                      <span className="pk-photo-slot__cta">Click to Snap</span>
+                    </button>
+                  ),
+                )}
+              </div>
+            </section>
+          )}
 
           {/* Step 2 */}
           <section className="pk-card">
@@ -136,39 +219,22 @@ export default function ShopPickupInspection() {
               <div className="pk-step-head__left">
                 <span className="pk-step-num">2</span>
                 <div>
-                  <h2>Vehicle Photos Capture Grid</h2>
-                  <p className="pk-step-desc">All 4 quadrant photos are time-stamped &amp; signed for liability protection</p>
+                  <h2>Departure Odometer Reading</h2>
+                  <p className="pk-step-desc">Accurate departure kilometer is used for fair usage policy</p>
                 </div>
               </div>
-              <span className="pk-progress-badge">{capturedCount}/4 Captured</span>
+              <Icon name="gauge" size={20} color="#747686" />
             </div>
-            <div className="pk-photo-grid">
-              {photos.map((p) =>
-                p.captured ? (
-                  <div className="pk-photo-slot pk-photo-slot--done" key={p.key}>
-                    <div className="pk-photo-slot__preview">
-                      <Icon name="twoWheeler" size={28} color="#869efd" />
-                      <span className="pk-photo-slot__check">
-                        <Icon name="check" size={12} color="#FFFFFF" />
-                      </span>
-                    </div>
-                    <div className="pk-photo-slot__footer">
-                      <span>{p.label}</span>
-                      <button title="Retake" onClick={() => retakePhoto(p.key)}>
-                        <Icon name="refresh" size={15} />
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <button className="pk-photo-slot pk-photo-slot--empty" key={p.key} onClick={() => capturePhoto(p.key)}>
-                    <span className="pk-photo-slot__camera">
-                      <Icon name="camera" size={22} color="#0034A8" />
-                    </span>
-                    <span className="pk-photo-slot__label">{p.label}</span>
-                    <span className="pk-photo-slot__cta">Click to Snap</span>
-                  </button>
-                ),
-              )}
+            <div className="pk-field">
+              <label>Start Odometer KM</label>
+              <div className="pk-input-wrap">
+                <Icon name="send" size={16} color="#0034A8" />
+                <input type="number" min="0" placeholder="Enter reading from the dash" value={odometerIn} onChange={(e) => setOdometerIn(e.target.value)} />
+              </div>
+              <p className="pk-hint">
+                <Icon name="alert" size={13} color="#747686" />
+                Read directly off the physical dash before customer departure
+              </p>
             </div>
           </section>
 
@@ -178,90 +244,16 @@ export default function ShopPickupInspection() {
               <div className="pk-step-head__left">
                 <span className="pk-step-num">3</span>
                 <div>
-                  <h2>Speedometer Photo &amp; Departure KM</h2>
-                  <p className="pk-step-desc">Accurate departure kilometer is used for fair usage policy</p>
-                </div>
-              </div>
-              <Icon name="gauge" size={20} color="#747686" />
-            </div>
-            <div className="pk-step3-grid">
-              <button
-                className={speedoCaptured ? "pk-capture-box pk-capture-box--done" : "pk-capture-box"}
-                onClick={() => setSpeedoCaptured((v) => !v)}
-              >
-                <Icon name="gauge" size={26} color={speedoCaptured ? "#869efd" : "#0034A8"} />
-                {speedoCaptured ? (
-                  <span className="pk-capture-box__badge">
-                    <Icon name="checkCircle" size={12} />
-                    Dash Verified
-                  </span>
-                ) : (
-                  <span className="pk-capture-box__cta">Tap to capture</span>
-                )}
-              </button>
-              <div className="pk-field">
-                <label className="pk-field__label-row">
-                  <span>Start Odometer KM</span>
-                  <span className="pk-ocr-badge">OCR Match: 99.4%</span>
-                </label>
-                <div className="pk-input-wrap">
-                  <Icon name="send" size={16} color="#0034A8" />
-                  <input type="text" value={startKm} onChange={(e) => setStartKm(e.target.value)} />
-                  <button className="pk-recalibrate-btn" type="button" onClick={() => setStartKm("14,210 km")}>
-                    Recalibrate
-                  </button>
-                </div>
-                <p className="pk-hint">
-                  <Icon name="alert" size={13} color="#747686" />
-                  Verify against physical dash before customer departure
-                </p>
-              </div>
-            </div>
-          </section>
-
-          {/* Step 4 */}
-          <section className="pk-card">
-            <div className="pk-step-head">
-              <div className="pk-step-head__left">
-                <span className="pk-step-num">4</span>
-                <div>
-                  <h2>Number Plate Verification</h2>
-                  <p className="pk-step-desc">Confirm the physical plate matches the registered booking record</p>
+                  <h2>Number Plate</h2>
+                  <p className="pk-step-desc">Enter the plate as read on the physical vehicle</p>
                 </div>
               </div>
             </div>
-            <div className="pk-step3-grid">
-              <button
-                className={plateCaptured ? "pk-capture-box pk-capture-box--done" : "pk-capture-box"}
-                onClick={() => setPlateCaptured((v) => !v)}
-              >
-                <Icon name="badge" size={26} color={plateCaptured ? "#869efd" : "#0034A8"} />
-                {plateCaptured ? (
-                  <span className="pk-capture-box__badge">
-                    <Icon name="checkCircle" size={12} />
-                    Plate Photo Captured
-                  </span>
-                ) : (
-                  <span className="pk-capture-box__cta">Tap to capture</span>
-                )}
-              </button>
-              <div className="pk-field">
-                <label>Number Plate (as read on vehicle)</label>
-                <div className="pk-input-wrap">
-                  <Icon name="badge" size={16} color="#0034A8" />
-                  <input type="text" value={plateInput} onChange={(e) => setPlateInput(e.target.value)} />
-                </div>
-                {plateMatches ? (
-                  <p className="pk-hint pk-hint--good">
-                    <Icon name="checkCircle" size={13} color="#004C1D" />
-                    Matches Booking Record ({BOOKING.registeredPlate})
-                  </p>
-                ) : (
-                  <p className="pk-hint pk-hint--error">
-                    <Icon name="alert" size={13} color="#BA1A1A" />
-                    Doesn't match booking record ({BOOKING.registeredPlate}) — recheck plate
-                  </p>
-                )}
+            <div className="pk-field">
+              <label>Number Plate (as read on vehicle)</label>
+              <div className="pk-input-wrap">
+                <Icon name="badge" size={16} color="#0034A8" />
+                <input type="text" placeholder="e.g. GA 07 AB 2026" value={plateInput} onChange={(e) => setPlateInput(e.target.value)} />
               </div>
             </div>
           </section>
@@ -276,8 +268,8 @@ export default function ShopPickupInspection() {
                 <Icon name="user" size={18} color="#0034A8" />
               </div>
               <div>
-                <span className="pk-summary-renter__name">{BOOKING.renter}</span>
-                <span className="pk-summary-renter__phone">{BOOKING.phone}</span>
+                <span className="pk-summary-renter__name">{renter}</span>
+                <span className="pk-summary-renter__phone">{phone}</span>
               </div>
             </div>
 
@@ -288,7 +280,7 @@ export default function ShopPickupInspection() {
                 </span>
                 <div className="pk-license__body">
                   <span className="pk-license__title">Driving License</span>
-                  <span className="pk-license__dl">{BOOKING.dlNumber}</span>
+                  <span className="pk-license__dl">{dlNumber || "Not on file"}</span>
                 </div>
                 <span className="pk-license__status">
                   <Icon name={licenseVerified ? "checkCircle" : "alert"} size={14} />
@@ -302,7 +294,11 @@ export default function ShopPickupInspection() {
                 </p>
               ) : (
                 <>
-                  <p className="pk-license__note">Physically inspect the original DL against the booking record before proceeding.</p>
+                  <p className="pk-license__note">
+                    {dlVerifiedOnFile
+                      ? "DigiLocker-verified on file — still confirm the physical DL matches before proceeding."
+                      : "Not verified via DigiLocker — physically inspect the original DL against the renter's identity before proceeding."}
+                  </p>
                   <button className="pk-license__verify-btn" onClick={() => setLicenseVerified(true)}>
                     <Icon name="checkCircle" size={15} color="#FFFFFF" />
                     Mark License as Verified
@@ -314,8 +310,7 @@ export default function ShopPickupInspection() {
             <div className="pk-summary-vehicle">
               <Icon name="twoWheeler" size={18} color="#3f58b2" />
               <div>
-                <span className="pk-summary-vehicle__name">{BOOKING.vehicle}</span>
-                <span className="pk-summary-vehicle__plate">{BOOKING.registeredPlate}</span>
+                <span className="pk-summary-vehicle__name">{vehicleName}</span>
               </div>
             </div>
 
@@ -331,6 +326,7 @@ export default function ShopPickupInspection() {
             </div>
 
             {!allReady && <p className="pk-summary-note">Complete every step to release the vehicle to the rider.</p>}
+            {submitError && <p className="pk-summary-note" style={{ color: "#ba1a1a" }}>{submitError}</p>}
           </section>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { apiFetch } from "../../services/api";
 import { Icon } from "../../components/Icon";
 import { WalkInStepper } from "../../components/WalkInStepper";
 import "../../styles/shop-walkin-flow.css";
@@ -22,11 +23,12 @@ export default function ShopWalkInPayment() {
     if (!state?.vehicle) navigate("/shop/walkin/user-details", { replace: true });
   }, [state, navigate]);
 
-  const { vehicle, pickupAt, returnAt, phone, name } = state || {};
+  const { vehicle, pickupAt, returnAt, userId, phone, name } = state || {};
 
   const [amountReceived, setAmountReceived] = useState(0);
   const [receivedTouched, setReceivedTouched] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [confirmError, setConfirmError] = useState(null);
   const [done, setDone] = useState(false);
 
   const days = useMemo(() => {
@@ -46,15 +48,29 @@ export default function ShopWalkInPayment() {
   const change = received - totalPayable;
   const canConfirm = received >= totalPayable;
 
-  function handleConfirm() {
+  async function handleConfirm() {
     if (!canConfirm) return;
     setConfirming(true);
-    setTimeout(() => {
-      setConfirming(false);
+    setConfirmError(null);
+    try {
+      const token = localStorage.getItem("accessToken");
+      const booking = await apiFetch("/bookings/walkin", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          vehicleId: vehicle._id || vehicle.vehicleId,
+          userId,
+          pickupAt: new Date(pickupAt).toISOString(),
+          returnAt: new Date(returnAt).toISOString(),
+        }),
+      });
       setDone(true);
-      const bookingId = `WK-${Date.now().toString().slice(-6)}`;
-      setTimeout(() => navigate(`/shop/bookings/${bookingId}/pickup`), 1000);
-    }, 800);
+      setTimeout(() => navigate(`/shop/bookings/${booking._id}/pickup`), 1000);
+    } catch (err) {
+      setConfirmError(err.message);
+    } finally {
+      setConfirming(false);
+    }
   }
 
   return (
@@ -213,6 +229,7 @@ export default function ShopWalkInPayment() {
               {confirming ? "Finalizing Booking..." : "Confirm Booking"}
             </button>
             {!canConfirm && <p className="wk-summary-note">Amount received is short by ₹{Math.abs(change).toLocaleString("en-IN")}.</p>}
+            {confirmError && <p className="wk-summary-note" style={{ color: "#ba1a1a" }}>{confirmError}</p>}
           </div>
         </div>
       </div>

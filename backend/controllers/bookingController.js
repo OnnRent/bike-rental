@@ -233,6 +233,114 @@ async function createBooking(req, res, next) {
   }
 }
 
+// Shop-owner-initiated walk-in booking: cash is collected at the desk in the
+// same screen, so this skips the hold->pay flow entirely and creates the
+// booking already "confirmed" with payment marked paid. Uses the same atomic
+// overlap-check transaction as createBooking (HLD's double-booking rule).
+async function createWalkInBooking(req, res, next) {
+  try {
+    const { vehicleId, userId, pickupAt, returnAt } = req.body;
+    if (!vehicleId || !mongoose.Types.ObjectId.isValid(vehicleId)) {
+      return res.status(422).json({ code: "INVALID_VEHICLE", message: "Provide a valid vehicleId" });
+    }
+    if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(422).json({ code: "INVALID_USER", message: "Provide a valid userId" });
+    }
+    const pickup = new Date(pickupAt);
+    const ret = new Date(returnAt);
+    if (Number.isNaN(pickup.getTime()) || Number.isNaN(ret.getTime()) || ret <= pickup) {
+      return res.status(422).json({ code: "INVALID_WINDOW", message: "returnAt must be after pickupAt" });
+    }
+
+    const resolved = await resolveOwnShopId(req);
+    if (resolved.error) return res.status(422).json(resolved.error);
+    const shopId = resolved.shopId;
+
+    const [vehicle, shop, user] = await Promise.all([Vehicle.findById(vehicleId), Location.findById(shopId), User.findById(userId)]);
+    if (!vehicle) return res.status(404).json({ code: "NOT_FOUND", message: "Vehicle not found" });
+    if (!shop) return res.status(404).json({ code: "SHOP_NOT_FOUND", message: "Shop not found" });
+    if (!user) return res.status(404).json({ code: "USER_NOT_FOUND", message: "Rider not found" });
+
+    const listing = vehicle.shops.find((s) => s.shopId.toString() === shopId.toString());
+    if (!listing) return res.status(422).json({ code: "NOT_LISTED", message: "This vehicle isn't listed at your shop" });
+
+    const durationHours = (ret - pickup) / (1000 * 60 * 60);
+    if (durationHours < listing.minDurationHours) {
+      return res.status(422).json({
+        code: "BELOW_MIN_DURATION",
+        message: `This shop requires a minimum booking of ${listing.minDurationHours} hours`,
+      });
+    }
+
+    const days = Math.max(1, Math.ceil(durationHours / 24));
+    const discountMultiplier = days >= 7 ? 1 - listing.weeklyDiscount / 100 : 1;
+    const estimatedAmount = Math.round(days * listing.dailyRate * discountMultiplier);
+
+    await expireStaleHolds({ shopId, vehicleId });
+
+    const session = await mongoose.startSession();
+    let booking;
+    try {
+      await session.withTransaction(async () => {
+        const overlapCount = await Booking.countDocuments({
+          shopId,
+          vehicleId,
+          status: { $in: OCCUPYING_STATUSES },
+          pickupAt: { $lt: ret },
+          returnAt: { $gt: pickup },
+        }).session(session);
+
+        if (overlapCount >= listing.quantity) {
+          throw Object.assign(new Error("No units available for this window"), { code: "NO_AVAILABILITY" });
+        }
+
+        const [created] = await Booking.create(
+          [
+            {
+              shopId,
+              vehicleId,
+              userId,
+              shopSnapshot: { shopName: shop.shopName, city: shop.city, state: shop.state },
+              vehicleSnapshot: {
+                name: vehicle.name,
+                brand: vehicle.brand,
+                category: vehicle.category,
+                spec: vehicle.spec,
+                transmission: vehicle.transmission,
+              },
+              userSnapshot: { name: user.name || null, phone: user.phone },
+              pickupAt: pickup,
+              returnAt: ret,
+              pricing: {
+                dailyRate: listing.dailyRate,
+                weeklyDiscount: listing.weeklyDiscount,
+                deposit: listing.deposit,
+                minDurationHours: listing.minDurationHours,
+                estimatedAmount,
+              },
+              payment: { method: "cash", status: "paid" },
+              pickupOtp: String(Math.floor(1000 + Math.random() * 9000)),
+              status: "confirmed",
+              events: [{ type: "BookingConfirmed", by: req.auth.sub, meta: { method: "cash", walkIn: true } }],
+            },
+          ],
+          { session },
+        );
+        booking = created;
+      });
+    } finally {
+      session.endSession();
+    }
+
+    res.status(201).json(booking);
+  } catch (err) {
+    if (err.code === "NO_AVAILABILITY") {
+      return res.status(409).json({ code: "NO_AVAILABILITY", message: "No units of this vehicle are free for the selected window" });
+    }
+    next(err);
+  }
+}
+
 // Called right before the Razorpay Checkout widget opens. Only the base
 // rental (pricing.estimatedAmount) is charged — the deposit is collected at
 // pickup, never through this order. providerOrderId is stored so the confirm
@@ -539,7 +647,9 @@ async function getBookings(req, res, next) {
 
 async function getBookingById(req, res, next) {
   try {
-    const booking = await Booking.findById(req.params.id);
+    // dlNumber/dlVerified populated so the shop-side pickup inspection can
+    // show what's on file for the physical DL check at handover.
+    const booking = await Booking.findById(req.params.id).populate("userId", "dlNumber dlVerified");
     if (!booking) return res.status(404).json({ code: "NOT_FOUND", message: "Booking not found" });
 
     if (req.auth.role === "shop_owner") {
@@ -643,6 +753,7 @@ async function getBookingStats(req, res, next) {
 module.exports = {
   getFleetAvailability,
   createBooking,
+  createWalkInBooking,
   createRazorpayOrder,
   confirmBooking,
   completePickup,
