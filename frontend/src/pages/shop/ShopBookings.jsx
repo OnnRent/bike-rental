@@ -31,10 +31,10 @@ const STATUS_STYLE = {
   Completed: { bg: "#f1f3ff", color: "#747686", dot: "#747686" },
 };
 
-const TABS = ["Today", "Upcoming", "Active", "Completed"];
+const TABS = ["All", "Upcoming", "Active", "Completed"];
 
 // Upcoming/Active/Completed tabs each show one fixed action for every row.
-// "Today" mixes all statuses, so it falls back to a per-booking status check.
+// "All" mixes all statuses, so it falls back to a per-booking status check.
 function actionLabelFor(tab, status) {
   if (tab === "Upcoming") return "Start pickup";
   if (tab === "Active") return "Start return";
@@ -97,6 +97,49 @@ function toRow(b) {
 
 const DATE_PRESETS = ["Today", "Tomorrow", "This Weekend"];
 
+function startOfDayLocal(d) {
+  const x = new Date(d);
+  x.setHours(0, 0, 0, 0);
+  return x;
+}
+function endOfDayLocal(d) {
+  const x = new Date(d);
+  x.setHours(23, 59, 59, 999);
+  return x;
+}
+function formatDay(d) {
+  return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+// Independent from the status tabs — this is purely a pickupAt window.
+// "This Weekend" is the upcoming Sat–Sun (today itself if today is already
+// Sat/Sun).
+function computePresetRange(preset) {
+  const now = new Date();
+  if (preset === "Today") {
+    return { from: startOfDayLocal(now), to: endOfDayLocal(now) };
+  }
+  if (preset === "Tomorrow") {
+    const t = new Date(now);
+    t.setDate(t.getDate() + 1);
+    return { from: startOfDayLocal(t), to: endOfDayLocal(t) };
+  }
+  if (preset === "This Weekend") {
+    const day = now.getDay(); // 0 = Sun, 6 = Sat
+    if (day === 0) {
+      // Sunday — Saturday's already gone, so "this weekend" is just today.
+      return { from: startOfDayLocal(now), to: endOfDayLocal(now) };
+    }
+    const satOffset = 6 - day; // 0 if today is Saturday
+    const sat = new Date(now);
+    sat.setDate(sat.getDate() + satOffset);
+    const sun = new Date(sat);
+    sun.setDate(sat.getDate() + 1);
+    return { from: startOfDayLocal(sat), to: endOfDayLocal(sun) };
+  }
+  return null;
+}
+
 // Rounds up to the next 30-minute mark and formats for <input type="datetime-local">.
 function toDatetimeLocal(date) {
   const d = new Date(date);
@@ -123,8 +166,8 @@ function defaultReturn(pickupLocal) {
 export default function ShopBookings() {
   const navigate = useNavigate();
   const token = localStorage.getItem("accessToken");
-  const [tab, setTab] = useState("Today");
-  const [preset, setPreset] = useState("Today");
+  const [tab, setTab] = useState("All");
+  const [preset, setPreset] = useState(null);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -136,9 +179,15 @@ export default function ShopBookings() {
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState(null);
-  const [tabCounts, setTabCounts] = useState({ Today: 0, Upcoming: 0, Active: 0, Completed: 0 });
+  const [tabCounts, setTabCounts] = useState({ All: 0, Upcoming: 0, Active: 0, Completed: 0 });
 
   const filtered = useMemo(() => bookings.map(toRow), [bookings]);
+  const dateRange = useMemo(() => computePresetRange(preset), [preset]);
+
+  // Clicking an already-active preset clears it back to "all dates".
+  function togglePreset(p) {
+    setPreset((cur) => (cur === p ? null : p));
+  }
 
   useEffect(() => {
     const t = setTimeout(() => setSearch(searchInput), 300);
@@ -147,7 +196,7 @@ export default function ShopBookings() {
 
   useEffect(() => {
     setPage(1);
-  }, [tab, search, pageSize]);
+  }, [tab, search, pageSize, preset]);
 
   useEffect(() => {
     async function loadBookings() {
@@ -156,6 +205,10 @@ export default function ShopBookings() {
       try {
         const params = new URLSearchParams({ tab: tab.toLowerCase(), page: String(page), limit: String(pageSize) });
         if (search) params.set("search", search);
+        if (dateRange) {
+          params.set("pickupFrom", dateRange.from.toISOString());
+          params.set("pickupTo", dateRange.to.toISOString());
+        }
         const data = await apiFetch(`/bookings?${params.toString()}`, { headers: { Authorization: `Bearer ${token}` } });
         setBookings(data.items);
         setTotal(data.total);
@@ -167,28 +220,32 @@ export default function ShopBookings() {
       }
     }
     loadBookings();
-  }, [tab, search, page, pageSize]);
+  }, [tab, search, page, pageSize, dateRange]);
 
   useEffect(() => {
     async function loadTabCounts() {
-      const tabs = ["today", "upcoming", "active", "completed"];
+      const tabs = ["all", "upcoming", "active", "completed"];
       const params = (t) => {
         const p = new URLSearchParams({ tab: t, page: "1", limit: "1" });
         if (search) p.set("search", search);
+        if (dateRange) {
+          p.set("pickupFrom", dateRange.from.toISOString());
+          p.set("pickupTo", dateRange.to.toISOString());
+        }
         return p.toString();
       };
       const results = await Promise.allSettled(
         tabs.map((t) => apiFetch(`/bookings?${params(t)}`, { headers: { Authorization: `Bearer ${token}` } })),
       );
       setTabCounts({
-        Today: results[0].status === "fulfilled" ? results[0].value.total : 0,
+        All: results[0].status === "fulfilled" ? results[0].value.total : 0,
         Upcoming: results[1].status === "fulfilled" ? results[1].value.total : 0,
         Active: results[2].status === "fulfilled" ? results[2].value.total : 0,
         Completed: results[3].status === "fulfilled" ? results[3].value.total : 0,
       });
     }
     loadTabCounts();
-  }, [search]);
+  }, [search, dateRange]);
 
   useEffect(() => {
     async function loadStats() {
@@ -360,17 +417,17 @@ export default function ShopBookings() {
             <div className="sb-controls__pickers">
               <div className="sb-picker">
                 <Icon name="calendar" size={18} color="#0034A8" />
-                <span>24 Oct 2026 – 26 Oct 2026</span>
-                <Icon name="expandMore" size={16} color="#747686" />
-              </div>
-              <div className="sb-picker">
-                <Icon name="clock" size={18} color="#0034A8" />
-                <span>08:00 AM – 08:00 PM</span>
-                <Icon name="expandMore" size={16} color="#747686" />
+                <span>
+                  {dateRange
+                    ? dateRange.from.toDateString() === dateRange.to.toDateString()
+                      ? formatDay(dateRange.from)
+                      : `${formatDay(dateRange.from)} – ${formatDay(dateRange.to)}`
+                    : "All dates"}
+                </span>
               </div>
               <div className="sb-preset-row">
                 {DATE_PRESETS.map((p) => (
-                  <button key={p} className={preset === p ? "sb-preset sb-preset--active" : "sb-preset"} onClick={() => setPreset(p)}>
+                  <button key={p} className={preset === p ? "sb-preset sb-preset--active" : "sb-preset"} onClick={() => togglePreset(p)}>
                     {p}
                   </button>
                 ))}
@@ -544,7 +601,7 @@ export default function ShopBookings() {
 
         <div className="sb-footer">
           <div className="sb-footer__summary">
-            Showing <strong>{filtered.length}</strong> of <strong>{total}</strong> {tab.toLowerCase()} reservations
+            Showing <strong>{filtered.length}</strong> of <strong>{total}</strong> {tab === "All" ? "" : `${tab.toLowerCase()} `}reservations
           </div>
           <div className="sb-footer__pagination">
             <div className="sb-rows-select">

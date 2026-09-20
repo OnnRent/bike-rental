@@ -589,7 +589,7 @@ async function getBookings(req, res, next) {
   try {
     const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
     const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 100);
-    const { status, tab, search, shopId: queryShopId } = req.query;
+    const { status, tab, search, shopId: queryShopId, pickupFrom, pickupTo } = req.query;
 
     const filter = {};
     if (req.auth.role === "admin") {
@@ -604,21 +604,26 @@ async function getBookings(req, res, next) {
 
     await expireStaleHolds(filter.shopId ? { shopId: filter.shopId } : {});
 
-    const now = new Date();
+    // Tabs are a pure status filter — "today"/"tomorrow"/"this weekend" are
+    // handled below as an independent pickupAt range so the two dimensions
+    // (status, pickup date) combine freely instead of being baked together.
     if (status) {
       filter.status = status;
-    } else if (tab === "today") {
-      filter.$or = [
-        { pickupAt: { $gte: startOfDay(now), $lte: endOfDay(now) }, status: { $in: ["confirmed"] } },
-        { returnAt: { $gte: startOfDay(now), $lte: endOfDay(now) }, status: "active" },
-      ];
     } else if (tab === "upcoming") {
       filter.status = "confirmed";
-      filter.pickupAt = { $gt: endOfDay(now) };
     } else if (tab === "active") {
       filter.status = "active";
     } else if (tab === "completed") {
       filter.status = "completed";
+    }
+    // tab === "all" (or omitted): no status filter.
+
+    if (pickupFrom && pickupTo) {
+      const from = new Date(pickupFrom);
+      const to = new Date(pickupTo);
+      if (!Number.isNaN(from.getTime()) && !Number.isNaN(to.getTime())) {
+        filter.pickupAt = { $gte: from, $lte: to };
+      }
     }
 
     if (search) {
