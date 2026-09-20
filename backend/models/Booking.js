@@ -47,6 +47,7 @@ const bookingSchema = new mongoose.Schema(
       category: String,
       spec: String,
       transmission: String,
+      image: { type: String, default: null }, // vehicle.images[0] at booking time
       plate: { type: String, default: null }, // filled in at pickup once assigned
     },
     userSnapshot: {
@@ -73,6 +74,7 @@ const bookingSchema = new mongoose.Schema(
       status: { type: String, enum: ["pending", "paid", "refunded"], default: "pending" },
       reference: { type: String, default: null }, // Razorpay payment id once paid
       providerOrderId: { type: String, default: null }, // Razorpay order id, set when checkout is initiated
+      refundReference: { type: String, default: null }, // Razorpay refund id, set once a cancellation refund is initiated
     },
 
     // Generated at confirm time, shown to the rider, and read aloud/typed by

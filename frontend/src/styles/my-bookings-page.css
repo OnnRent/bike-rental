@@ -477,6 +477,12 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  overflow: hidden;
+}
+.mb-vehicle-media__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .mb-vehicle-media__tag {
   position: absolute;

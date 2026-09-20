@@ -96,8 +96,12 @@ export default function MyBookings() {
     setActionBookingId(booking._id);
     try {
       const token = localStorage.getItem("accessToken");
-      await apiFetch(`/bookings/${booking._id}/cancel`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
-      showToast(`Booking #${bookingRef(booking)} cancelled`);
+      const updated = await apiFetch(`/bookings/${booking._id}/cancel`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+      showToast(
+        updated.payment?.status === "refunded"
+          ? `Booking #${bookingRef(booking)} cancelled — refund initiated to your original payment method`
+          : `Booking #${bookingRef(booking)} cancelled`,
+      );
       await loadBookings();
     } catch (err) {
       showToast(err.message);
@@ -317,7 +321,11 @@ function ActiveCard({ booking: b, busy, onCopyOrder, onDownloadInvoice }) {
 
       <div className="mb-vehicle-row">
         <div className="mb-vehicle-media">
-          <Icon name="twoWheeler" size={36} color="#869efd" />
+          {b.vehicleSnapshot.image ? (
+            <img src={b.vehicleSnapshot.image} alt={b.vehicleSnapshot.name} className="mb-vehicle-media__img" />
+          ) : (
+            <Icon name="twoWheeler" size={36} color="#869efd" />
+          )}
           <span className="mb-vehicle-media__tag">{b.vehicleSnapshot.transmission || b.vehicleSnapshot.category}</span>
         </div>
         <div className="mb-vehicle-body">
@@ -405,7 +413,11 @@ function UpcomingCard({ booking: b, busy, onCopyOtp, onCancel, onDownloadInvoice
 
       <div className="mb-vehicle-row">
         <div className="mb-vehicle-media">
-          <Icon name="twoWheeler" size={36} color="#869efd" />
+          {b.vehicleSnapshot.image ? (
+            <img src={b.vehicleSnapshot.image} alt={b.vehicleSnapshot.name} className="mb-vehicle-media__img" />
+          ) : (
+            <Icon name="twoWheeler" size={36} color="#869efd" />
+          )}
           <span className="mb-vehicle-media__tag">{b.vehicleSnapshot.transmission || b.vehicleSnapshot.category}</span>
         </div>
         <div className="mb-vehicle-body">
@@ -491,7 +503,11 @@ function PastCard({ booking: b, busy, onInvoice, onBookAgain }) {
 
       <div className="mb-vehicle-row">
         <div className="mb-vehicle-media">
-          <Icon name="twoWheeler" size={36} color="#869efd" />
+          {b.vehicleSnapshot.image ? (
+            <img src={b.vehicleSnapshot.image} alt={b.vehicleSnapshot.name} className="mb-vehicle-media__img" />
+          ) : (
+            <Icon name="twoWheeler" size={36} color="#869efd" />
+          )}
           <span className="mb-vehicle-media__tag">{b.vehicleSnapshot.transmission || b.vehicleSnapshot.category}</span>
         </div>
         <div className="mb-vehicle-body">

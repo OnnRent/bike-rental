@@ -201,6 +201,7 @@ async function createBooking(req, res, next) {
                 category: vehicle.category,
                 spec: vehicle.spec,
                 transmission: vehicle.transmission,
+                image: vehicle.images?.[0] || null,
               },
               userSnapshot: { name: user?.name || null, phone: user?.phone },
               pickupAt: pickup,
@@ -309,6 +310,7 @@ async function createWalkInBooking(req, res, next) {
                 category: vehicle.category,
                 spec: vehicle.spec,
                 transmission: vehicle.transmission,
+                image: vehicle.images?.[0] || null,
               },
               userSnapshot: { name: user.name || null, phone: user.phone },
               pickupAt: pickup,
@@ -579,8 +581,37 @@ async function cancelBooking(req, res, next) {
       return res.status(409).json({ code: "INVALID_STATE", message: `Booking is "${booking.status}" and can't be cancelled` });
     }
 
+    // Only an online payment that actually captured money needs a refund —
+    // cash was never collected, and a "hold" never took a payment either.
+    let refund = null;
+    if (booking.payment.method === "online" && booking.payment.status === "paid" && booking.payment.reference) {
+      try {
+        refund = await getRazorpay().payments.refund(booking.payment.reference, {
+          speed: "optimum",
+          notes: { bookingId: booking._id.toString(), reason: "Booking cancelled" },
+        });
+      } catch (err) {
+        // Don't cancel a paid booking if we can't confirm the refund was
+        // even initiated — that would leave the rider's money stuck with no
+        // record of it. Surface the failure instead so it can be retried.
+        if (err.code === "RAZORPAY_NOT_CONFIGURED") {
+          return res.status(503).json({ code: "RAZORPAY_NOT_CONFIGURED", message: "Refunds aren't set up yet — add RAZORPAY_KEY_ID/RAZORPAY_KEY_SECRET on the server" });
+        }
+        return res.status(502).json({
+          code: "REFUND_FAILED",
+          message: err.error?.description || "Couldn't initiate the refund, so the booking wasn't cancelled. Please try again.",
+        });
+      }
+      booking.payment.status = "refunded";
+      booking.payment.refundReference = refund.id;
+    }
+
     booking.status = "cancelled";
-    booking.events.push({ type: "BookingCancelled", by: req.auth.sub });
+    booking.events.push({
+      type: "BookingCancelled",
+      by: req.auth.sub,
+      meta: refund ? { refunded: true, refundReference: refund.id } : undefined,
+    });
     await booking.save();
     res.json(booking);
   } catch (err) {
