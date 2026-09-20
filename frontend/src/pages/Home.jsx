@@ -32,7 +32,7 @@ const WHY_FEATURES = [
     tint: "#dce1ff",
     color: "#3f58b2",
     title: "24/7 Roadside Assist",
-    desc: "Puncture, fuel dry-out, or battery down? Dedicated rapid-response technicians reach you across Goa.",
+    desc: "Puncture, fuel dry-out, or battery down? Dedicated rapid-response technicians reach you wherever you're riding.",
     tag: "Toll-Free SOS Hotline",
     tagColor: "#3f58b2",
   },
@@ -73,6 +73,17 @@ function Home() {
   const durationDays = Math.max(1, Math.ceil(durationHours / 24));
   const durationLabel = `${durationDays} Day${durationDays > 1 ? "s" : ""} (${durationHours} hrs)`;
 
+  // Moving pickup past the current drop-off would otherwise leave a
+  // return < pickup window silently selectable — push drop-off forward by
+  // the same amount so the trip length the rider already picked is kept.
+  function handlePickupChange(nextPickup) {
+    setPickupAt(nextPickup);
+    if (new Date(returnAt) <= new Date(nextPickup)) {
+      const preservedDurationMs = Math.max(new Date(returnAt) - new Date(pickupAt), 24 * 60 * 60 * 1000);
+      setReturnAt(toDatetimeLocal(new Date(new Date(nextPickup).getTime() + preservedDurationMs)));
+    }
+  }
+
   function handleSearch() {
     if (!localStorage.getItem("accessToken")) {
       setAuthModalOpen(true);
@@ -103,7 +114,7 @@ function Home() {
               </div>
 
               <div className="hm-search-cell">
-                <DateTimePicker label="Pickup date & time" value={pickupAt} onChange={setPickupAt} min={toDatetimeLocal(new Date())} />
+                <DateTimePicker label="Pickup date & time" value={pickupAt} onChange={handlePickupChange} min={toDatetimeLocal(new Date())} />
               </div>
 
               <div className="hm-search-cell">

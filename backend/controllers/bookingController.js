@@ -1,8 +1,26 @@
 const mongoose = require("mongoose");
+const crypto = require("crypto");
+const Razorpay = require("razorpay");
 const Booking = require("../models/Booking");
 const Vehicle = require("../models/Vehicle");
 const Location = require("../models/Location");
 const User = require("../models/User");
+const { sendBookingConfirmationNotifications } = require("../services/bookingNotifications");
+const { buildBookingPdf } = require("../services/bookingPdf");
+
+// Constructed lazily — the SDK throws immediately if key_id is empty, and we
+// don't want a missing/not-yet-added Razorpay key to crash the whole server
+// on boot for routes that have nothing to do with payments.
+let razorpayClient = null;
+function getRazorpay() {
+  if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+    throw Object.assign(new Error("Razorpay isn't configured on this server yet"), { code: "RAZORPAY_NOT_CONFIGURED" });
+  }
+  if (!razorpayClient) {
+    razorpayClient = new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET });
+  }
+  return razorpayClient;
+}
 
 const HOLD_MS = 10 * 60 * 1000;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -214,6 +232,58 @@ async function createBooking(req, res, next) {
   }
 }
 
+// Called right before the Razorpay Checkout widget opens. Only the base
+// rental (pricing.estimatedAmount) is charged — the deposit is collected at
+// pickup, never through this order. providerOrderId is stored so the confirm
+// step (and the webhook) can be sure a payment actually belongs to this hold.
+async function createRazorpayOrder(req, res, next) {
+  try {
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) return res.status(404).json({ code: "NOT_FOUND", message: "Booking not found" });
+    if (booking.userId.toString() !== req.auth.sub) {
+      return res.status(403).json({ code: "FORBIDDEN", message: "Not your booking" });
+    }
+    if (booking.status !== "hold") {
+      return res.status(409).json({ code: "INVALID_STATE", message: `Booking is "${booking.status}", not "hold"` });
+    }
+    if (booking.holdExpiresAt < new Date()) {
+      booking.status = "expired";
+      booking.events.push({ type: "BookingExpired", at: new Date() });
+      await booking.save();
+      return res.status(409).json({ code: "HOLD_EXPIRED", message: "This hold has expired — start a new booking" });
+    }
+
+    const order = await getRazorpay().orders.create({
+      amount: Math.round(booking.pricing.estimatedAmount * 100), // paise
+      currency: "INR",
+      receipt: booking._id.toString(),
+      notes: { bookingId: booking._id.toString() },
+    });
+
+    booking.payment.providerOrderId = order.id;
+    await booking.save();
+
+    res.json({
+      orderId: order.id,
+      amount: order.amount,
+      currency: order.currency,
+      keyId: process.env.RAZORPAY_KEY_ID,
+      bookingId: booking._id,
+      vehicleName: booking.vehicleSnapshot.name,
+      userName: booking.userSnapshot.name,
+      userPhone: booking.userSnapshot.phone,
+    });
+  } catch (err) {
+    if (err.code === "RAZORPAY_NOT_CONFIGURED") {
+      return res.status(503).json({ code: "RAZORPAY_NOT_CONFIGURED", message: "Online payments aren't set up yet — add RAZORPAY_KEY_ID/RAZORPAY_KEY_SECRET on the server" });
+    }
+    if (err.statusCode) {
+      return res.status(502).json({ code: "RAZORPAY_ERROR", message: err.error?.description || "Could not start the payment. Please try again." });
+    }
+    next(err);
+  }
+}
+
 async function confirmBooking(req, res, next) {
   try {
     const booking = await Booking.findById(req.params.id);
@@ -231,13 +301,41 @@ async function confirmBooking(req, res, next) {
       return res.status(409).json({ code: "HOLD_EXPIRED", message: "This hold has expired — start a new booking" });
     }
 
-    const { method } = req.body;
+    const { method, razorpayPaymentId, razorpayOrderId, razorpaySignature } = req.body;
+
+    if (method === "online") {
+      if (!razorpayPaymentId || !razorpayOrderId || !razorpaySignature) {
+        return res.status(422).json({ code: "MISSING_PAYMENT_DETAILS", message: "Razorpay payment details are required to confirm an online booking" });
+      }
+      if (booking.payment.providerOrderId !== razorpayOrderId) {
+        return res.status(422).json({ code: "ORDER_MISMATCH", message: "This payment doesn't match the current booking" });
+      }
+      const expectedSignature = crypto
+        .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+        .update(`${razorpayOrderId}|${razorpayPaymentId}`)
+        .digest("hex");
+      if (expectedSignature !== razorpaySignature) {
+        return res.status(402).json({ code: "PAYMENT_VERIFICATION_FAILED", message: "This payment could not be verified" });
+      }
+      // Same dedupe guard the webhook uses — a captured payment can only ever confirm one booking.
+      const alreadyUsed = await Booking.findOne({ "payment.reference": razorpayPaymentId, _id: { $ne: booking._id } });
+      if (alreadyUsed) {
+        return res.status(409).json({ code: "PAYMENT_ALREADY_USED", message: "This payment has already been applied to another booking" });
+      }
+    }
+
     booking.status = "confirmed";
     booking.payment.method = method === "online" ? "online" : "cash";
     booking.payment.status = method === "online" ? "paid" : "pending";
+    if (method === "online") booking.payment.reference = razorpayPaymentId;
+    booking.pickupOtp = String(Math.floor(1000 + Math.random() * 9000));
     booking.events.push({ type: "BookingConfirmed", by: req.auth.sub, meta: { method: booking.payment.method } });
     await booking.save();
     res.json(booking);
+
+    // Fire-and-forget: the rider already has their response, an email/SMS
+    // provider being slow or unconfigured must never hold up the confirm call.
+    sendBookingConfirmationNotifications(booking).catch((err) => console.error(`[notify] Booking ${booking._id} notification error:`, err.message));
   } catch (err) {
     next(err);
   }
@@ -459,6 +557,39 @@ async function getBookingById(req, res, next) {
   }
 }
 
+// Same PDF the confirmation email attaches — regenerated on demand rather
+// than stored, so it always reflects the booking's current state (e.g. the
+// plate once pickup is done).
+async function downloadBookingInvoice(req, res, next) {
+  try {
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) return res.status(404).json({ code: "NOT_FOUND", message: "Booking not found" });
+
+    if (req.auth.role === "shop_owner") {
+      const resolved = await resolveOwnShopId(req);
+      if (resolved.error) return res.status(422).json(resolved.error);
+      if (booking.shopId.toString() !== resolved.shopId.toString()) {
+        return res.status(403).json({ code: "FORBIDDEN", message: "Not your shop's booking" });
+      }
+    } else if (req.auth.role === "user" && booking.userId.toString() !== req.auth.sub) {
+      return res.status(403).json({ code: "FORBIDDEN", message: "Not your booking" });
+    }
+
+    if (!["confirmed", "active", "completed"].includes(booking.status)) {
+      return res.status(409).json({ code: "INVALID_STATE", message: "Invoice is only available once a booking is confirmed" });
+    }
+
+    const bookingRef = booking._id.toString().slice(-6).toUpperCase();
+    const pdfBuffer = await buildBookingPdf(booking);
+
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="ONNRENT-Booking-${bookingRef}.pdf"`);
+    res.send(pdfBuffer);
+  } catch (err) {
+    next(err);
+  }
+}
+
 // Powers the Bookings page's 4 stat cards: Total Bookings (+trend), Active
 // Rentals, Today's Pickups (+completed), Pending Returns (+overdue).
 async function getBookingStats(req, res, next) {
@@ -511,11 +642,13 @@ async function getBookingStats(req, res, next) {
 module.exports = {
   getFleetAvailability,
   createBooking,
+  createRazorpayOrder,
   confirmBooking,
   completePickup,
   completeReturn,
   cancelBooking,
   getBookings,
   getBookingById,
+  downloadBookingInvoice,
   getBookingStats,
 };

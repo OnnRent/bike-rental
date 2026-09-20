@@ -3,12 +3,14 @@ const requireAuth = require("../middleware/auth");
 const {
   getFleetAvailability,
   createBooking,
+  createRazorpayOrder,
   confirmBooking,
   completePickup,
   completeReturn,
   cancelBooking,
   getBookings,
   getBookingById,
+  downloadBookingInvoice,
   getBookingStats,
 } = require("../controllers/bookingController");
 
@@ -22,7 +24,9 @@ router.get("/availability", requireAuth(["admin", "shop_owner"]), getFleetAvaila
 router.post("/", requireAuth(["user"]), createBooking);
 router.get("/", requireAuth(["admin", "shop_owner", "user"]), getBookings);
 router.get("/:id", requireAuth(["admin", "shop_owner", "user"]), getBookingById);
+router.get("/:id/invoice", requireAuth(["admin", "shop_owner", "user"]), downloadBookingInvoice);
 
+router.post("/:id/razorpay-order", requireAuth(["user"]), createRazorpayOrder);
 router.post("/:id/confirm", requireAuth(["admin", "user"]), confirmBooking);
 router.patch("/:id/pickup", requireAuth(["admin", "shop_owner"]), completePickup);
 router.patch("/:id/return", requireAuth(["admin", "shop_owner"]), completeReturn);

@@ -427,6 +427,10 @@
   background: rgba(0, 76, 29, 0.1);
   color: #004c1d;
 }
+.mb-status-badge--cancelled {
+  background: rgba(186, 26, 26, 0.1);
+  color: #ba1a1a;
+}
 .mb-order-id {
   font-size: 12px;
   color: #747686;
@@ -769,6 +773,25 @@
 }
 .mb-btn-tag:hover {
   background: #b7c4ff;
+}
+.mb-btn-danger {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: none;
+  background: rgba(186, 26, 26, 0.1);
+  color: #ba1a1a;
+  font-size: 12px;
+  font-weight: 700;
+}
+.mb-btn-danger:hover {
+  background: rgba(186, 26, 26, 0.18);
+}
+.mb-btn-danger:disabled,
+.mb-btn-primary:disabled,
+.mb-invoice-link:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 .mb-invoice-link {
   display: flex;

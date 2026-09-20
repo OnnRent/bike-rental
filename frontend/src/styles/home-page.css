@@ -548,6 +548,92 @@
   color: #434654;
 }
 
+/* ---------- How it works / Support CTA ---------- */
+
+.hm-why-grid--steps {
+  grid-template-columns: repeat(2, 1fr);
+}
+@media (max-width: 720px) {
+  .hm-why-grid--steps {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hiw-cta {
+  background: #1a4bd1;
+  border-radius: 20px;
+  padding: 28px 32px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: #ffffff;
+}
+.hiw-cta h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.hiw-cta p {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+}
+.hiw-cta button,
+.hiw-cta a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px;
+  border-radius: 12px;
+  border: none;
+  background: #ffffff;
+  color: #0034a8;
+  font-size: 14px;
+  font-weight: 700;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+.hiw-cta button:hover,
+.hiw-cta a:hover {
+  background: #e1e8fd;
+}
+
+.hm-why-card--link {
+  text-decoration: none;
+  transition: box-shadow 0.15s ease;
+}
+.hm-why-card--link:hover {
+  box-shadow: 0 4px 14px rgba(15, 47, 138, 0.12);
+}
+
+.sup-faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sup-faq-item {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #f9f9ff;
+}
+.sup-faq-item__q {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #141b2b;
+}
+.sup-faq-item__a {
+  margin: 6px 0 0 23px;
+  font-size: 12px;
+  color: #747686;
+  line-height: 1.5;
+}
+
 /* ---------- Footer ---------- */
 
 .hm-footer {

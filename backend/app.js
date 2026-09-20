@@ -8,11 +8,17 @@ const shopOwnerRoutes = require("./routes/shopOwnerRoutes");
 const adminStatsRoutes = require("./routes/adminStatsRoutes");
 const vehicleRoutes = require("./routes/vehicleRoutes");
 const bookingRoutes = require("./routes/bookingRoutes");
+const paymentRoutes = require("./routes/paymentRoutes");
 const errorHandler = require("./middleware/errorHandler");
 
 const app = express();
 
 app.use(cors());
+
+// Mounted before express.json() — the Razorpay webhook route needs the raw
+// request body to verify its signature.
+app.use("/api/payments", paymentRoutes);
+
 app.use(express.json());
 
 app.use("/api/auth", authRoutes);

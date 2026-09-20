@@ -302,6 +302,17 @@ export default function ShopBookings() {
 
   const windowValid = pickupAt && returnAt && new Date(returnAt) > new Date(pickupAt);
 
+  // Moving pickup past the current return would otherwise leave a
+  // return < pickup window silently selectable — push return forward by the
+  // same amount so the duration already chosen is kept.
+  function handlePickupChange(nextPickup) {
+    setPickupAt(nextPickup);
+    if (new Date(returnAt) <= new Date(nextPickup)) {
+      const preservedDurationMs = Math.max(new Date(returnAt) - new Date(pickupAt), 4 * 60 * 60 * 1000);
+      setReturnAt(toDatetimeLocal(new Date(new Date(nextPickup).getTime() + preservedDurationMs)));
+    }
+  }
+
   useEffect(() => {
     if (!walkInOpen || !windowValid) return;
     loadFleet();
@@ -631,7 +642,7 @@ export default function ShopBookings() {
             </div>
 
             <div className="sb-walkin-modal__window">
-              <DateTimePicker label="Pickup date & time" value={pickupAt} onChange={setPickupAt} min={toDatetimeLocal(new Date())} />
+              <DateTimePicker label="Pickup date & time" value={pickupAt} onChange={handlePickupChange} min={toDatetimeLocal(new Date())} />
               <DateTimePicker label="Return date & time" value={returnAt} onChange={setReturnAt} min={pickupAt} />
             </div>
             {!windowValid && <div className="sb-error sb-walkin-modal__window-error">Return must be after pickup.</div>}

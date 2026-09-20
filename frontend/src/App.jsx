@@ -8,6 +8,8 @@ import MyBookings from "./pages/MyBookings";
 import Profile from "./pages/Profile";
 import Login from "./pages/Login";
 import CompleteProfile from "./pages/CompleteProfile";
+import HowItWorks from "./pages/HowItWorks";
+import Support from "./pages/Support";
 import AdminLayout from "./layouts/AdminLayout";
 import AdminLocations from "./pages/admin/AdminLocations";
 import AdminShopOwners from "./pages/admin/AdminShopOwners";
@@ -42,6 +44,8 @@ function App() {
         <Route path="/profile" element={<Profile />} />
         <Route path="/login" element={<Login />} />
         <Route path="/complete-profile" element={<CompleteProfile />} />
+        <Route path="/how-it-works" element={<HowItWorks />} />
+        <Route path="/support" element={<Support />} />
 
         <Route path="/admin" element={<AdminLayout />}>
           <Route path="home" element={<Navigate to="/admin/locations" replace />} />

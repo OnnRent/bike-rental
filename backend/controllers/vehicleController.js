@@ -2,7 +2,10 @@ const mongoose = require("mongoose");
 const Vehicle = require("../models/Vehicle");
 const Location = require("../models/Location");
 const User = require("../models/User");
+const Booking = require("../models/Booking");
 const catalog = require("../data/indianVehicles.json");
+
+const OCCUPYING_STATUSES = ["hold", "confirmed", "active"];
 
 function findCatalogModel(brandKey, modelName) {
   const brand = catalog[brandKey];
@@ -239,6 +242,124 @@ async function getMyFleetStats(req, res, next) {
   }
 }
 
+// Public-facing browse for the User app's Search Results page: flattens
+// each (vehicle, shop listing) pair into its own row, so one vehicle listed
+// at 3 shops returns 3 separately bookable rows. Sold-out rows are included
+// (not filtered out) with availableUnits: 0, so the UI can show them as
+// "Fully booked" instead of hiding them. Category counts are always
+// computed across the city/search-filtered set before the category filter
+// itself is applied, so filter-chip counts stay accurate regardless of
+// which chip is selected (same convention as getVehicleStats/getLocations).
+async function searchVehicles(req, res, next) {
+  try {
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 100);
+    const { city, category, search, vehicleId, shopId, pickupAt, returnAt } = req.query;
+
+    let pickup = null;
+    let ret = null;
+    if (pickupAt && returnAt) {
+      pickup = new Date(pickupAt);
+      ret = new Date(returnAt);
+      if (Number.isNaN(pickup.getTime()) || Number.isNaN(ret.getTime()) || ret <= pickup) {
+        return res.status(422).json({ code: "INVALID_WINDOW", message: "Provide valid pickupAt and returnAt" });
+      }
+    }
+
+    let shopIdsInCity = null;
+    if (city) {
+      const shopsInCity = await Location.find({ city }).select("_id");
+      shopIdsInCity = new Set(shopsInCity.map((s) => s._id.toString()));
+    }
+
+    const dbFilter = { "shops.0": { $exists: true } };
+    if (vehicleId) {
+      if (!mongoose.Types.ObjectId.isValid(vehicleId)) {
+        return res.status(422).json({ code: "INVALID_VEHICLE", message: "Provide a valid vehicleId" });
+      }
+      dbFilter._id = vehicleId;
+    }
+    if (search) {
+      dbFilter.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { brand: { $regex: search, $options: "i" } },
+      ];
+    }
+
+    const vehicles = await Vehicle.find(dbFilter).populate("shops.shopId", "shopName city state googleMapLink");
+
+    const allRows = [];
+    for (const v of vehicles) {
+      for (const listing of v.shops) {
+        const shop = listing.shopId;
+        if (!shop) continue; // shop was deleted after this listing was added
+        if (shopId && shop._id.toString() !== shopId) continue;
+        if (shopIdsInCity && !shopIdsInCity.has(shop._id.toString())) continue;
+
+        // availableUnits is only computed live when a pickup/return window is
+        // given; otherwise it falls back to the shop's listed quantity so a
+        // plain unfiltered browse still shows a sensible number, not 0.
+        let availableUnits = listing.quantity;
+        if (pickup && ret) {
+          const overlapCount = await Booking.countDocuments({
+            shopId: shop._id,
+            vehicleId: v._id,
+            status: { $in: OCCUPYING_STATUSES },
+            pickupAt: { $lt: ret },
+            returnAt: { $gt: pickup },
+          });
+          availableUnits = Math.max(0, listing.quantity - overlapCount);
+        }
+
+        allRows.push({
+          vehicleId: v._id,
+          shopId: shop._id,
+          name: v.name,
+          brand: v.brand,
+          category: v.category,
+          spec: v.spec,
+          specSub: v.specSub,
+          transmission: v.transmission,
+          transmissionSub: v.transmissionSub,
+          year: v.year,
+          badge: v.badge,
+          images: v.images,
+          dailyRate: listing.dailyRate,
+          weeklyDiscount: listing.weeklyDiscount,
+          deposit: listing.deposit,
+          minDurationHours: listing.minDurationHours,
+          totalUnits: listing.quantity,
+          availableUnits, // 0 means sold out for this window — still included, never dropped
+          shopName: shop.shopName,
+          shopCity: shop.city,
+          shopState: shop.state,
+          googleMapLink: shop.googleMapLink,
+        });
+      }
+    }
+
+    const categoryCounts = {};
+    for (const row of allRows) categoryCounts[row.category] = (categoryCounts[row.category] || 0) + 1;
+
+    const filteredRows = category ? allRows.filter((r) => r.category === category) : allRows;
+    const total = filteredRows.length;
+    const start = (page - 1) * limit;
+    const items = filteredRows.slice(start, start + limit);
+
+    res.json({
+      items,
+      total,
+      page,
+      limit,
+      totalPages: Math.max(Math.ceil(total / limit), 1),
+      allCount: allRows.length,
+      categoryCounts,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function getVehicleById(req, res, next) {
   try {
     const vehicle = await Vehicle.findById(req.params.id).populate("shops.shopId", "shopName city state");
@@ -407,6 +528,7 @@ module.exports = {
   getMyFleet,
   getMyFleetStats,
   getVehicles,
+  searchVehicles,
   getVehicleById,
   updateVehicle,
   deleteVehicle,

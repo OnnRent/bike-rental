@@ -27,3 +27,25 @@ export async function apiFetch(path, options = {}) {
   }
   return body;
 }
+
+// For binary responses (PDFs, images) apiFetch's JSON parsing doesn't apply —
+// this triggers a browser download of the response body under `filename`.
+export async function apiDownload(path, filename, options = {}) {
+  const res = await fetch(`${API_BASE_URL}${path}`, { ...options, headers: { ...options.headers } });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    const error = new Error(body?.message || `Request failed: ${res.status}`);
+    error.code = body?.code;
+    error.status = res.status;
+    throw error;
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}

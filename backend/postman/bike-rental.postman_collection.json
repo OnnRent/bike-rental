@@ -66,9 +66,10 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Vansh Karnwal\",\n  \"email\": \"you@example.com\",\n  \"dlVerified\": false\n}"
+              "raw": "{\n  \"name\": \"Vansh Karnwal\",\n  \"email\": \"you@example.com\",\n  \"dlNumber\": \"MH12 20230012345\",\n  \"dlVerified\": false\n}"
             },
-            "url": "{{baseUrl}}/users/me/profile"
+            "url": "{{baseUrl}}/users/me/profile",
+            "description": "All fields optional, patch any subset. dlNumber is rider-submitted and cross-checked physically at pickup (see pickup.licenseVerified on the booking) — submitting it does not set dlVerified, that flag is only ever set by real KYC verification."
           }
         },
         {
@@ -436,6 +437,30 @@
                 "url": "{{baseUrl}}/admin/vehicles/mine/stats",
                 "description": "Returns totalModels, totalUnits, and the full unfiltered brands[]/years[] lists (for populating filter dropdowns) for the caller's own shop."
               }
+            },
+            {
+              "name": "Search Vehicles (User browse)",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/vehicles/search?city=Bengaluru&pickupAt=2026-10-01T09:00:00.000Z&returnAt=2026-10-03T09:00:00.000Z&page=1&limit=20",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["admin", "vehicles", "search"],
+                  "query": [
+                    { "key": "city", "value": "Bengaluru", "description": "Matches Location.city exactly. Omit to search all cities." },
+                    { "key": "pickupAt", "value": "2026-10-01T09:00:00.000Z", "description": "Optional — if both dates given, availableUnits is computed live via the same overlap query booking creation uses." },
+                    { "key": "returnAt", "value": "2026-10-03T09:00:00.000Z" },
+                    { "key": "category", "value": "Scooter", "disabled": true, "description": "One of Scooter, Cruiser / Geared, E-Bike, Premium" },
+                    { "key": "search", "value": "", "disabled": true, "description": "Matches name or brand" },
+                    { "key": "vehicleId", "value": "{{vehicleId}}", "disabled": true, "description": "Narrow to one vehicle — combine with shopId for a single-listing detail fetch" },
+                    { "key": "shopId", "value": "{{locationId}}", "disabled": true },
+                    { "key": "page", "value": "1", "disabled": true },
+                    { "key": "limit", "value": "20", "disabled": true }
+                  ]
+                },
+                "description": "Public-for-logged-in-users browse endpoint powering the Search Results page: flattens each (vehicle, shop listing) pair into its own row, so one vehicle listed at 3 shops returns 3 separately bookable rows. Sold-out rows are included (not filtered out) with availableUnits: 0, so the UI can show them as 'Fully booked' rather than hiding them. Response includes categoryCounts (always computed unfiltered-by-category) and allCount, both for filter-chip badges."
+              }
             }
           ]
         }
@@ -497,6 +522,28 @@
           }
         },
         {
+          "name": "Create Razorpay Order (user, saves razorpayOrderId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.orderId) pm.environment.set('razorpayOrderId', data.orderId);",
+                  "if (data.keyId) pm.environment.set('razorpayKeyId', data.keyId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/bookings/{{bookingId}}/razorpay-order",
+            "description": "Called right before Checkout.js opens on the payment page. Booking must be status=hold and not expired. Creates a Razorpay order for pricing.estimatedAmount only (in paise) — the deposit is never part of this order, it's collected at pickup. Stores the order id on booking.payment.providerOrderId. Returns { orderId, amount, currency, keyId } for the frontend Checkout widget. 503 RAZORPAY_NOT_CONFIGURED if RAZORPAY_KEY_ID/RAZORPAY_KEY_SECRET aren't set on the server."
+          }
+        },
+        {
           "name": "Confirm Booking (user)",
           "request": {
             "method": "POST",
@@ -509,7 +556,7 @@
               "raw": "{\n  \"method\": \"cash\"\n}"
             },
             "url": "{{baseUrl}}/bookings/{{bookingId}}/confirm",
-            "description": "method: \"cash\" | \"online\". hold -> confirmed. Fails with 409 HOLD_EXPIRED if called after the 10-minute hold window (and flips the booking to \"expired\")."
+            "description": "method: \"cash\" | \"online\". hold -> confirmed. Fails with 409 HOLD_EXPIRED if called after the 10-minute hold window (and flips the booking to \"expired\").\n\nFor method=\"online\", the body must also include the three fields Razorpay Checkout's success handler returns: razorpayPaymentId, razorpayOrderId, razorpaySignature. The server recomputes the HMAC-SHA256 signature over `${razorpayOrderId}|${razorpayPaymentId}` with RAZORPAY_KEY_SECRET and rejects with 402 PAYMENT_VERIFICATION_FAILED if it doesn't match, 422 ORDER_MISMATCH if razorpayOrderId isn't the order created for this booking, or 409 PAYMENT_ALREADY_USED if that payment id already confirmed a different booking (idempotency on providerPaymentId).\n\nExample online body:\n{\n  \"method\": \"online\",\n  \"razorpayPaymentId\": \"pay_xxx\",\n  \"razorpayOrderId\": \"{{razorpayOrderId}}\",\n  \"razorpaySignature\": \"<signature from Checkout's handler>\"\n}\n\nOn success (cash or online), fires a fire-and-forget confirmation email (with a PDF attachment of the booking) + SMS to the rider — see services/bookingNotifications.js. Needs SMTP_HOST/SMTP_USER/SMTP_PASS and TWILIO_ACCOUNT_SID/TWILIO_AUTH_TOKEN/TWILIO_PHONE_NUMBER in .env; either channel is skipped (logged server-side, response unaffected) if its env vars aren't set, or if the user has no email on file."
           }
         },
         {
@@ -611,6 +658,24 @@
               ]
             },
             "description": "Powers the Bookings page's 4 stat cards: totalBookings (+ trendPercent vs last week), activeRentals, todaysPickups (+ completed today), pendingReturns (+ overdue)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payments",
+      "item": [
+        {
+          "name": "Razorpay Webhook (server-to-server, reference only)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-Razorpay-Signature", "value": "<sent by Razorpay>" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event\": \"payment.captured\",\n  \"payload\": {\n    \"payment\": {\n      \"entity\": {\n        \"id\": \"pay_xxx\",\n        \"order_id\": \"order_xxx\"\n      }\n    }\n  }\n}"
+            },
+            "url": "{{baseUrl}}/payments/razorpay/webhook",
+            "description": "Not meaningfully callable from Postman — the server verifies X-Razorpay-Signature against the exact raw request body using RAZORPAY_WEBHOOK_SECRET, so this entry only documents the shape. Configure this URL in the Razorpay Dashboard (Settings > Webhooks) once the backend has a public URL, subscribed to the payment.captured event.\n\nSafety net for when the rider pays but the browser never calls POST /bookings/:id/confirm (closed tab, network drop): finds the booking by payment.providerOrderId, and if it's still status=hold and unexpired, confirms it exactly like the client path does. Idempotent on payment.reference (the Razorpay payment id) — a payment can only ever confirm one booking, and replays of the same event are acked with 200 without reprocessing."
           }
         }
       ]

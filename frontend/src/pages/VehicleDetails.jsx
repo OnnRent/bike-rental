@@ -1,11 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { apiFetch } from "../services/api";
 import { Icon } from "../components/Icon";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
-import { VEHICLES, FREE_KM_PER_DAY } from "../data/dummyVehicles";
 import "../styles/home-page.css";
 import "../styles/vehicle-detail-page.css";
+
+const FREE_KM_PER_DAY = 125; // matches the server default in completeReturn
+
+const BADGE_LABELS = {
+  verified: "RTO Verified Fleet",
+  fastCharge: "Fast Charge",
+  speed: "High Performance",
+};
 
 function formatWindow(value) {
   if (!value) return "—";
@@ -20,33 +28,125 @@ export default function VehicleDetails() {
   const navigate = useNavigate();
   const location = useLocation();
   const { vehicleId } = useParams();
+  const [searchParams] = useSearchParams();
+  const shopId = searchParams.get("shopId");
   const state = location.state || {};
 
   useEffect(() => {
     if (!localStorage.getItem("accessToken")) navigate("/login");
   }, [navigate]);
 
-  const vehicle = state.vehicle || VEHICLES.find((v) => v.id === vehicleId) || VEHICLES[0];
-  const searchLocation = state.location || "Calangute, North Goa";
+  const searchLocation = state.location || "";
   const pickupAt = state.pickupAt;
   const returnAt = state.returnAt;
 
+  const [vehicle, setVehicle] = useState(state.vehicle && state.vehicle.vehicleId ? state.vehicle : null);
+  const [loading, setLoading] = useState(!vehicle);
+  const [error, setError] = useState(null);
   const [isFav, setIsFav] = useState(false);
+  const [bookingError, setBookingError] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const token = localStorage.getItem("accessToken");
+    if (!token || !vehicleId || !shopId) return;
+
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+
+    const params = new URLSearchParams({ vehicleId, shopId });
+    if (pickupAt && returnAt) {
+      params.set("pickupAt", new Date(pickupAt).toISOString());
+      params.set("returnAt", new Date(returnAt).toISOString());
+    }
+
+    apiFetch(`/admin/vehicles/search?${params.toString()}`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((data) => {
+        if (cancelled) return;
+        if (!data.items[0]) {
+          setError("This listing is no longer available");
+          return;
+        }
+        setVehicle(data.items[0]);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+    // Re-fetch on date change to keep availability live; state.vehicle is only the initial hint.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vehicleId, shopId, pickupAt, returnAt]);
 
   const durationDays = useMemo(() => {
-    if (!pickupAt || !returnAt) return 2;
+    if (!pickupAt || !returnAt) return 1;
     const hours = (new Date(returnAt) - new Date(pickupAt)) / (1000 * 60 * 60);
     return Math.max(1, Math.ceil(hours / 24));
   }, [pickupAt, returnAt]);
 
-  const baseRental = vehicle.dailyRate * durationDays;
-  const totalPayable = baseRental + vehicle.deposit;
-  const freeKm = FREE_KM_PER_DAY * durationDays;
+  if (loading) {
+    return (
+      <div className="hm-page">
+        <SiteHeader />
+        <main className="hm-main">
+          <div className="vd-container">Loading vehicle details...</div>
+        </main>
+        <SiteFooter />
+      </div>
+    );
+  }
 
-  function handleProceedToPay() {
-    navigate(`/vehicles/${vehicle.id}/pay`, {
-      state: { vehicle, pickupAt, returnAt, location: searchLocation, durationDays, baseRental, totalPayable },
-    });
+  if (error || !vehicle) {
+    return (
+      <div className="hm-page">
+        <SiteHeader />
+        <main className="hm-main">
+          <div className="vd-container">{error || "Vehicle not found"}</div>
+        </main>
+        <SiteFooter />
+      </div>
+    );
+  }
+
+  const discountMultiplier = durationDays >= 7 && vehicle.weeklyDiscount ? 1 - vehicle.weeklyDiscount / 100 : 1;
+  const baseRental = Math.round(vehicle.dailyRate * durationDays * discountMultiplier);
+  const totalPayable = baseRental;
+  const freeKm = FREE_KM_PER_DAY * durationDays;
+  const isAvailable = vehicle.availableUnits === undefined || vehicle.availableUnits > 0;
+
+  async function handleProceedToPay() {
+    if (!pickupAt || !returnAt) {
+      setBookingError("Pickup and drop-off dates are required — go back and search again.");
+      return;
+    }
+    setBookingError(null);
+    setSubmitting(true);
+    try {
+      const token = localStorage.getItem("accessToken");
+      const booking = await apiFetch("/bookings", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          shopId: vehicle.shopId,
+          vehicleId: vehicle.vehicleId,
+          pickupAt: new Date(pickupAt).toISOString(),
+          returnAt: new Date(returnAt).toISOString(),
+        }),
+      });
+      navigate(`/vehicles/${vehicle.vehicleId}/pay`, {
+        state: { booking, vehicle, location: searchLocation },
+      });
+    } catch (err) {
+      setBookingError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -59,24 +159,22 @@ export default function VehicleDetails() {
             <Link to="/">Home</Link>
             <Icon name="chevronRight" size={14} />
             <Link to="/search" state={{ location: searchLocation, pickupAt, returnAt }}>
-              Goa
+              {searchLocation.split(",")[0] || "Search"}
             </Link>
             <Icon name="chevronRight" size={14} />
-            <span>{searchLocation.split(",")[0]}</span>
-            <Icon name="chevronRight" size={14} />
-            <span className="vd-breadcrumb__current">
-              {vehicle.brand} {vehicle.model}
-            </span>
+            <span className="vd-breadcrumb__current">{vehicle.name}</span>
           </nav>
 
           <div className="vd-grid">
             <div className="vd-col-left">
               <div className="vd-card">
                 <div className="vd-hero">
-                  <span className="vd-hero__badge">
-                    <Icon name="checkCircle" size={15} color="#004C1D" />
-                    Safe &amp; Inspected (42-Point Check)
-                  </span>
+                  {vehicle.badge && (
+                    <span className="vd-hero__badge">
+                      <Icon name="checkCircle" size={15} color="#004C1D" />
+                      {BADGE_LABELS[vehicle.badge] || vehicle.badge}
+                    </span>
+                  )}
                   <button
                     className={isFav ? "vd-hero__fav vd-hero__fav--active" : "vd-hero__fav"}
                     type="button"
@@ -93,26 +191,16 @@ export default function VehicleDetails() {
                 <div className="vd-headline">
                   <div>
                     <div className="vd-headline__badges">
-                      <span className="vd-badge-chip">{vehicle.typeLabel}</span>
-                      {vehicle.badges?.map((b) => (
-                        <span className="vd-badge-chip" key={b}>
-                          {b}
-                        </span>
-                      ))}
+                      <span className="vd-badge-chip">{vehicle.category}</span>
                     </div>
-                    <h1>
-                      {vehicle.brand} {vehicle.model}
-                    </h1>
+                    <h1>{vehicle.name}</h1>
                   </div>
                   <div className="vd-headline__price">
                     <div className="vd-headline__price-row">
                       <strong>₹{vehicle.dailyRate}</strong>
                       <span>/day</span>
-                      <span className="vd-hr-sep">·</span>
-                      <span className="vd-hourly">₹{vehicle.hourlyRate}</span>
-                      <span>/hour</span>
                     </div>
-                    <span className="vd-headline__price-sub">Taxes included · refundable deposit applies</span>
+                    <span className="vd-headline__price-sub">Refundable deposit applies</span>
                   </div>
                 </div>
               </div>
@@ -128,32 +216,32 @@ export default function VehicleDetails() {
                       <span className="vd-spec-cell__label">Engine</span>
                       <Icon name="gauge" size={16} color="#0034A8" />
                     </div>
-                    <span className="vd-spec-cell__value">{vehicle.engine.value}</span>
-                    <span className="vd-spec-cell__note">{vehicle.engine.note}</span>
+                    <span className="vd-spec-cell__value">{vehicle.spec}</span>
+                    <span className="vd-spec-cell__note">{vehicle.specSub || "—"}</span>
                   </div>
                   <div className="vd-spec-cell">
                     <div className="vd-spec-cell__head">
                       <span className="vd-spec-cell__label">Transmission</span>
                       <Icon name="tune" size={16} color="#0034A8" />
                     </div>
-                    <span className="vd-spec-cell__value">{vehicle.transmission.value}</span>
-                    <span className="vd-spec-cell__note">{vehicle.transmission.note}</span>
+                    <span className="vd-spec-cell__value">{vehicle.transmission}</span>
+                    <span className="vd-spec-cell__note">{vehicle.transmissionSub || "—"}</span>
                   </div>
                   <div className="vd-spec-cell">
                     <div className="vd-spec-cell__head">
-                      <span className="vd-spec-cell__label">Type &amp; ABS</span>
+                      <span className="vd-spec-cell__label">Category</span>
                       <Icon name="shield" size={16} color="#0034A8" />
                     </div>
-                    <span className="vd-spec-cell__value">{vehicle.typeAbs.value}</span>
-                    <span className="vd-spec-cell__note">{vehicle.typeAbs.note}</span>
+                    <span className="vd-spec-cell__value">{vehicle.category}</span>
+                    <span className="vd-spec-cell__note">&nbsp;</span>
                   </div>
                   <div className="vd-spec-cell">
                     <div className="vd-spec-cell__head">
-                      <span className="vd-spec-cell__label">Fleet Batch</span>
+                      <span className="vd-spec-cell__label">Model Year</span>
                       <Icon name="calendar" size={16} color="#0034A8" />
                     </div>
-                    <span className="vd-spec-cell__value">{vehicle.fleetBatch.value}</span>
-                    <span className="vd-spec-cell__note">{vehicle.fleetBatch.note}</span>
+                    <span className="vd-spec-cell__value">{vehicle.year}</span>
+                    <span className="vd-spec-cell__note">&nbsp;</span>
                   </div>
                 </div>
               </div>
@@ -166,7 +254,7 @@ export default function VehicleDetails() {
                     </div>
                     <div>
                       <div className="vd-shop__name-row">
-                        <span className="vd-shop__name">{vehicle.fullShop.name}</span>
+                        <span className="vd-shop__name">{vehicle.shopName}</span>
                         <span className="vd-shop__instant">
                           <Icon name="bolt" size={13} />
                           Instant Confirmation
@@ -174,26 +262,16 @@ export default function VehicleDetails() {
                       </div>
                       <span className="vd-shop__addr">
                         <Icon name="pinDrop" size={14} />
-                        {vehicle.fullShop.address}
+                        {vehicle.shopCity}, {vehicle.shopState}
                       </span>
-                      <div className="vd-shop__meta">
-                        <strong>
-                          <Icon name="star" size={14} color="#0034A8" />
-                          {vehicle.fullShop.rating}
-                          <span>({vehicle.fullShop.reviews} verified reviews)</span>
-                        </strong>
-                        <span className="vd-shop__dot">·</span>
-                        <span className="vd-shop__open">
-                          <span className="vd-shop__dot-sm" />
-                          {vehicle.fullShop.hours}
-                        </span>
-                      </div>
                     </div>
                   </div>
-                  <a className="vd-call-btn" href={`tel:+${vehicle.fullShop.phone}`}>
-                    <Icon name="phone" size={16} />
-                    Call Shop
-                  </a>
+                  {vehicle.googleMapLink && (
+                    <a className="vd-call-btn" href={vehicle.googleMapLink} target="_blank" rel="noopener noreferrer">
+                      <Icon name="pinDrop" size={16} />
+                      View Map
+                    </a>
+                  )}
                 </div>
               </div>
             </div>
@@ -209,8 +287,8 @@ export default function VehicleDetails() {
                 </div>
 
                 <div className="vd-alert">
-                  <Icon name="checkCircle" size={16} color="#004C1D" />
-                  <span>Available for selected dates</span>
+                  <Icon name={isAvailable ? "checkCircle" : "alert"} size={16} color={isAvailable ? "#004C1D" : "#BA1A1A"} />
+                  <span>{isAvailable ? "Available for selected dates" : "Fully booked for these dates"}</span>
                 </div>
 
                 <div className="vd-timeline">
@@ -221,7 +299,7 @@ export default function VehicleDetails() {
                     <div>
                       <span className="vd-timeline__label">Pickup</span>
                       <div className="vd-timeline__value">{formatWindow(pickupAt)}</div>
-                      <span className="vd-timeline__sub">{vehicle.fullShop.name}</span>
+                      <span className="vd-timeline__sub">{vehicle.shopName}</span>
                     </div>
                   </div>
                   <div className="vd-timeline__point">
@@ -231,7 +309,7 @@ export default function VehicleDetails() {
                     <div>
                       <span className="vd-timeline__label">Drop-off</span>
                       <div className="vd-timeline__value">{formatWindow(returnAt)}</div>
-                      <span className="vd-timeline__sub">{vehicle.fullShop.name}</span>
+                      <span className="vd-timeline__sub">{vehicle.shopName}</span>
                     </div>
                   </div>
                   <div className="vd-timeline__footer">
@@ -251,16 +329,12 @@ export default function VehicleDetails() {
                     </span>
                     <span className="vd-price-line__value">₹{baseRental.toLocaleString("en-IN")}</span>
                   </div>
-                  <div className="vd-price-line">
-                    <span className="vd-price-line__label">
-                      GST &amp; RTO road cess
-                      <Icon name="info" size={13} color="#747686" />
+                  <div className="vd-price-line vd-price-line--stacked">
+                    <span className="vd-price-line__label vd-price-line__label--stacked">
+                      Refundable security deposit
+                      <span className="vd-price-line__note">Collected at pickup · not charged now</span>
                     </span>
-                    <span className="vd-price-line__value vd-price-line__value--good">Included</span>
-                  </div>
-                  <div className="vd-price-line">
-                    <span className="vd-price-line__label">Refundable security deposit</span>
-                    <span className="vd-price-line__value">₹{vehicle.deposit.toLocaleString("en-IN")}</span>
+                    <span className="vd-price-line__value vd-price-line__value--deposit">₹{vehicle.deposit.toLocaleString("en-IN")}</span>
                   </div>
 
                   <div className="vd-total-bar">
@@ -272,9 +346,16 @@ export default function VehicleDetails() {
                   </div>
                 </div>
 
-                <button className="vd-pay-btn" type="button" onClick={handleProceedToPay}>
-                  Proceed To Pay
-                  <Icon name="arrowRight" size={18} color="#FFFFFF" />
+                {bookingError && (
+                  <div className="vd-alert" style={{ background: "rgba(186, 26, 26, 0.08)" }}>
+                    <Icon name="alert" size={16} color="#BA1A1A" />
+                    <span>{bookingError}</span>
+                  </div>
+                )}
+
+                <button className="vd-pay-btn" type="button" disabled={!isAvailable || submitting} onClick={handleProceedToPay}>
+                  {submitting ? "Holding your booking..." : "Proceed To Pay"}
+                  {!submitting && <Icon name="arrowRight" size={18} color="#FFFFFF" />}
                 </button>
                 <div className="vd-cancel-note">
                   <Icon name="verifiedUser" size={14} color="#004C1D" />

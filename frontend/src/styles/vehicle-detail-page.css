@@ -476,6 +476,27 @@
 .vd-price-line__value--good {
   color: #004c1d;
 }
+.vd-price-line--stacked {
+  align-items: flex-start;
+}
+.vd-price-line__label--stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.vd-price-line__note {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0034a8;
+  background: rgba(0, 52, 168, 0.08);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.vd-price-line__value--deposit {
+  color: #0034a8;
+}
 .vd-total-bar {
   margin-top: 4px;
   padding: 10px 12px;

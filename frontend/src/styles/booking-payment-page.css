@@ -77,6 +77,25 @@
   font-weight: 600;
   color: #141b2b;
 }
+.bp-line--stacked {
+  align-items: flex-start;
+}
+.bp-line__label-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.bp-deposit-note {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0034a8;
+  background: rgba(0, 52, 168, 0.08);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
 .bp-total {
   margin-top: 4px;
   padding: 12px 14px;

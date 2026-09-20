@@ -70,8 +70,14 @@ const bookingSchema = new mongoose.Schema(
     payment: {
       method: { type: String, enum: ["cash", "online", null], default: null },
       status: { type: String, enum: ["pending", "paid", "refunded"], default: "pending" },
-      reference: { type: String, default: null },
+      reference: { type: String, default: null }, // Razorpay payment id once paid
+      providerOrderId: { type: String, default: null }, // Razorpay order id, set when checkout is initiated
     },
+
+    // Generated at confirm time, shown to the rider, and read aloud/typed by
+    // the shop owner at pickup to verify identity — not a login credential,
+    // so it's stored plain rather than hashed.
+    pickupOtp: { type: String, default: null },
 
     // hold(10 min) -> confirmed -> active(pickup) -> completed(return).
     // hold -> expired. confirmed -> cancelled. Only hold/confirmed/active

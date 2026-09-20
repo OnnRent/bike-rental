@@ -453,6 +453,25 @@
   font-weight: 600;
   color: #141b2b;
 }
+.bc-payment-line--stacked {
+  align-items: flex-start;
+}
+.bc-payment-line__label-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.bc-deposit-note {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0034a8;
+  background: rgba(0, 52, 168, 0.08);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
 .bc-payment-total {
   margin-top: 14px;
   padding: 14px;

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { apiFetch } from "../services/api";
 import { Icon } from "../components/Icon";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
-import { VEHICLES } from "../data/dummyVehicles";
 import "../styles/home-page.css";
 import "../styles/booking-payment-page.css";
 
@@ -14,8 +14,15 @@ function formatWindow(value) {
   return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) + ", " + d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
 }
 
-function randomOtp() {
-  return String(Math.floor(1000 + Math.random() * 9000));
+function loadRazorpayScript() {
+  if (window.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
 }
 
 export default function BookingPayment() {
@@ -23,39 +30,101 @@ export default function BookingPayment() {
   const location = useLocation();
   const { vehicleId } = useParams();
   const state = location.state || {};
+  const booking = state.booking;
+  const vehicle = state.vehicle;
+  const searchLocation = state.location || "";
 
   useEffect(() => {
     if (!localStorage.getItem("accessToken")) navigate("/login");
   }, [navigate]);
 
-  const vehicle = state.vehicle || VEHICLES.find((v) => v.id === vehicleId) || VEHICLES[0];
-  const pickupAt = state.pickupAt;
-  const returnAt = state.returnAt;
-  const searchLocation = state.location || "Calangute, North Goa";
-  const durationDays = state.durationDays || 2;
-  const baseRental = state.baseRental ?? vehicle.dailyRate * durationDays;
-  const totalPayable = state.totalPayable ?? baseRental + vehicle.deposit;
-
   const [processing, setProcessing] = useState(false);
+  const [processingLabel, setProcessingLabel] = useState("Processing payment...");
+  const [error, setError] = useState(null);
 
-  function handlePay() {
+  if (!booking) {
+    return (
+      <div className="hm-page">
+        <SiteHeader />
+        <main className="hm-main">
+          <div className="bp-container">
+            <div className="bp-card">
+              <p>This booking session has expired or wasn't started properly.</p>
+              <button className="bp-pay-btn" type="button" onClick={() => navigate("/")}>
+                Back to Home
+              </button>
+            </div>
+          </div>
+        </main>
+        <SiteFooter />
+      </div>
+    );
+  }
+
+  const durationDays = Math.max(1, Math.ceil((new Date(booking.returnAt) - new Date(booking.pickupAt)) / (1000 * 60 * 60 * 24)));
+  const baseRental = booking.pricing.estimatedAmount;
+  const deposit = booking.pricing.deposit;
+  const totalPayable = baseRental;
+
+  async function handlePay() {
     setProcessing(true);
-    setTimeout(() => {
-      const bookingId = `GBH-${Math.floor(1000 + Math.random() * 9000)}`;
-      navigate("/booking-confirmed", {
-        state: {
-          vehicle,
-          pickupAt,
-          returnAt,
-          location: searchLocation,
-          durationDays,
-          baseRental,
-          totalPayable,
-          bookingId,
-          pickupOtp: randomOtp(),
+    setProcessingLabel("Opening secure checkout...");
+    setError(null);
+    const token = localStorage.getItem("accessToken");
+
+    try {
+      const scriptReady = await loadRazorpayScript();
+      if (!scriptReady) throw new Error("Couldn't load Razorpay checkout. Check your connection and try again.");
+
+      const order = await apiFetch(`/bookings/${booking._id}/razorpay-order`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      const rzp = new window.Razorpay({
+        key: order.keyId,
+        amount: order.amount,
+        currency: order.currency,
+        order_id: order.orderId,
+        name: "ONNRENT",
+        description: `${order.vehicleName} rental`,
+        prefill: { name: order.userName || "", contact: order.userPhone || "" },
+        theme: { color: "#1A4BD1" },
+        handler: async (response) => {
+          setProcessingLabel("Confirming your booking...");
+          try {
+            const confirmed = await apiFetch(`/bookings/${booking._id}/confirm`, {
+              method: "POST",
+              headers: { Authorization: `Bearer ${token}` },
+              body: JSON.stringify({
+                method: "online",
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpayOrderId: response.razorpay_order_id,
+                razorpaySignature: response.razorpay_signature,
+              }),
+            });
+            navigate("/booking-confirmed", { state: { booking: confirmed, vehicle, location: searchLocation } });
+          } catch (err) {
+            setError(err.message);
+            setProcessing(false);
+          }
+        },
+        modal: {
+          ondismiss: () => setProcessing(false),
         },
       });
-    }, 1400);
+
+      rzp.on("payment.failed", (resp) => {
+        setError(resp.error?.description || "Payment failed. Please try again.");
+        setProcessing(false);
+      });
+
+      setProcessingLabel("Complete payment in the popup...");
+      rzp.open();
+    } catch (err) {
+      setError(err.message);
+      setProcessing(false);
+    }
   }
 
   return (
@@ -67,8 +136,8 @@ export default function BookingPayment() {
           <nav className="bp-breadcrumb">
             <Link to="/">Home</Link>
             <Icon name="chevronRight" size={14} />
-            <Link to={`/vehicles/${vehicle.id}`} state={{ vehicle, pickupAt, returnAt, location: searchLocation }}>
-              {vehicle.brand} {vehicle.model}
+            <Link to={`/vehicles/${vehicleId}?shopId=${booking.shopId}`} state={{ vehicle, pickupAt: booking.pickupAt, returnAt: booking.returnAt, location: searchLocation }}>
+              {booking.vehicleSnapshot.name}
             </Link>
             <Icon name="chevronRight" size={14} />
             <span className="bp-breadcrumb__current">Payment</span>
@@ -80,11 +149,9 @@ export default function BookingPayment() {
                 <Icon name="twoWheeler" size={24} />
               </div>
               <div>
-                <div className="bp-summary__name">
-                  {vehicle.brand} {vehicle.model}
-                </div>
+                <div className="bp-summary__name">{booking.vehicleSnapshot.name}</div>
                 <span className="bp-summary__dates">
-                  {formatWindow(pickupAt)} – {formatWindow(returnAt)} · {searchLocation.split(",")[0]}
+                  {formatWindow(booking.pickupAt)} – {formatWindow(booking.returnAt)} · {booking.shopSnapshot.city}
                 </span>
               </div>
             </div>
@@ -96,9 +163,14 @@ export default function BookingPayment() {
                 </span>
                 <span className="bp-line__value">₹{baseRental.toLocaleString("en-IN")}</span>
               </div>
-              <div className="bp-line">
-                <span>Refundable security deposit</span>
-                <span className="bp-line__value">₹{vehicle.deposit.toLocaleString("en-IN")}</span>
+              <div className="bp-line bp-line--stacked">
+                <span className="bp-line__label-stack">
+                  Refundable security deposit
+                  <span className="bp-deposit-note">Collected at pickup · not charged now</span>
+                </span>
+                <span className="bp-line__value" style={{ color: "#0034a8" }}>
+                  ₹{deposit.toLocaleString("en-IN")}
+                </span>
               </div>
               <div className="bp-total">
                 <span>Total Payable</span>
@@ -111,13 +183,19 @@ export default function BookingPayment() {
                 <Icon name="lock" size={20} />
               </div>
               <h3>Secure Checkout</h3>
-              <p>Razorpay checkout (UPI, card, net banking) will open here once payments go live. For now, simulate a successful payment to continue.</p>
-              <span className="bp-razorpay__badge">Razorpay integration coming soon</span>
+              <p>You'll be redirected to Razorpay's secure checkout to pay via UPI, card, net banking, or wallet.</p>
+              <span className="bp-razorpay__badge">Powered by Razorpay</span>
             </div>
+
+            {error && (
+              <div className="bp-line" style={{ color: "#ba1a1a" }}>
+                <span>{error}</span>
+              </div>
+            )}
 
             <button className="bp-pay-btn" type="button" disabled={processing} onClick={handlePay}>
               <Icon name={processing ? "clock" : "lock"} size={18} color="#FFFFFF" />
-              {processing ? "Processing payment..." : `Pay ₹${totalPayable.toLocaleString("en-IN")} securely`}
+              {processing ? processingLabel : `Pay ₹${totalPayable.toLocaleString("en-IN")} securely`}
             </button>
             <div className="bp-secure-note">
               <Icon name="shield" size={14} color="#747686" />

@@ -6,6 +6,7 @@ const {
   getMyFleet,
   getMyFleetStats,
   getVehicles,
+  searchVehicles,
   getVehicleById,
   updateVehicle,
   deleteVehicle,
@@ -23,11 +24,12 @@ router.delete("/:id", requireAuth(["admin"]), deleteVehicle);
 router.patch("/:id/images", requireAuth(["admin"]), setImages);
 
 // Admin (browse) + shop_owner (browse to pick a vehicle for their shop).
-// Fixed segments (/stats, /mine, /mine/stats) must be registered before
-// /:id or Express would treat them as an id param.
+// Fixed segments (/stats, /mine, /mine/stats, /search) must be registered
+// before /:id or Express would treat them as an id param.
 router.get("/stats", requireAuth(["admin", "shop_owner"]), getVehicleStats);
 router.get("/mine/stats", requireAuth(["admin", "shop_owner"]), getMyFleetStats);
 router.get("/mine", requireAuth(["admin", "shop_owner"]), getMyFleet);
+router.get("/search", requireAuth(["user", "admin"]), searchVehicles);
 router.get("/", requireAuth(["admin", "shop_owner"]), getVehicles);
 router.get("/:id", requireAuth(["admin", "shop_owner"]), getVehicleById);
 

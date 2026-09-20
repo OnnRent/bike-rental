@@ -185,6 +185,15 @@
   gap: 4px;
 }
 
+.sr-empty {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  text-align: center;
+  color: #747686;
+  font-size: 13px;
+}
+
 .sr-grid {
   max-width: 1200px;
   margin: 0 auto;
@@ -209,6 +218,15 @@
 .sr-card:hover {
   box-shadow: 0 8px 20px rgba(15, 47, 138, 0.1);
 }
+.sr-card--soldout {
+  cursor: default;
+}
+.sr-card--soldout .sr-card__name,
+.sr-card--soldout .sr-card__spec,
+.sr-card--soldout .sr-card__meta,
+.sr-card--soldout .sr-card__price {
+  opacity: 0.55;
+}
 .sr-card__media {
   position: relative;
   height: 140px;
@@ -218,12 +236,34 @@
   align-items: center;
   justify-content: center;
 }
+.sr-card__soldout-overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(30, 34, 51, 0.72), rgba(30, 34, 51, 0.45));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+}
+.sr-card__soldout-stamp {
+  padding: 5px 16px;
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  border-radius: 6px;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  transform: rotate(-8deg);
+}
 .sr-card__badges {
   position: absolute;
   top: 8px;
   left: 8px;
   display: flex;
   gap: 4px;
+  z-index: 2;
 }
 .sr-card__badge {
   display: flex;
@@ -239,9 +279,9 @@
   background: rgba(98, 223, 125, 0.9);
   color: #002109;
 }
-.sr-card__badge--from {
-  background: #dce1ff;
-  color: #001552;
+.sr-card__badge--soldout {
+  background: rgba(186, 26, 26, 0.92);
+  color: #ffffff;
 }
 .sr-card__badge--ev {
   background: #869efd;

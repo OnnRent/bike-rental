@@ -1,20 +1,33 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { apiFetch } from "../services/api";
 import { Icon } from "./Icon";
 import { AuthRequiredModal } from "./AuthRequiredModal";
 
 const NAV_LINKS = [
   { label: "Explore Vehicles", path: "/" },
   { label: "My Bookings", path: "/my-bookings", protected: true },
-  { label: "How it Works", path: null },
-  { label: "Support", path: null },
+  { label: "How it Works", path: "/how-it-works" },
+  { label: "Support", path: "/support" },
 ];
 
-export function SiteHeader({ activeNav = "Explore Vehicles", userName = "Kurnia Lee" }) {
+export function SiteHeader({ activeNav = "Explore Vehicles" }) {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [userName, setUserName] = useState("");
   const isLoggedIn = Boolean(localStorage.getItem("accessToken"));
+
+  // No shared/global profile state in this app yet, so each mount fetches
+  // its own copy — same pattern Profile.jsx and MyBookings.jsx already use.
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    const token = localStorage.getItem("accessToken");
+    apiFetch("/users/me", { headers: { Authorization: `Bearer ${token}` } })
+      .then((me) => setUserName(me.name || me.phone || "Rider"))
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoggedIn]);
 
   function go(path, requiresAuth) {
     setMobileOpen(false);
@@ -70,7 +83,7 @@ export function SiteHeader({ activeNav = "Explore Vehicles", userName = "Kurnia 
           </nav>
 
           <div className="hm-header__right">
-            <a className="hm-help-link" href="tel:+911800xxxxxx">
+            <a className="hm-help-link" href="tel:+919634396799">
               <Icon name="phone" size={16} color="#BA1A1A" />
               24x7 Help
             </a>
@@ -79,7 +92,7 @@ export function SiteHeader({ activeNav = "Explore Vehicles", userName = "Kurnia 
                 <div className="hm-profile-chip__avatar">
                   <Icon name="user" size={16} color="#FFFFFF" />
                 </div>
-                <span className="hm-profile-chip__name">{userName}</span>
+                {userName && <span className="hm-profile-chip__name">{userName}</span>}
               </button>
             ) : (
               <button className="hm-login-btn" type="button" onClick={() => go("/login")}>
@@ -117,7 +130,7 @@ export function SiteHeader({ activeNav = "Explore Vehicles", userName = "Kurnia 
               </span>
             ),
           )}
-          <a className="hm-mobile-drawer__link" href="tel:+911800xxxxxx">
+          <a className="hm-mobile-drawer__link" href="tel:+919634396799">
             <Icon name="phone" size={15} color="#BA1A1A" />
             24x7 Help
           </a>
