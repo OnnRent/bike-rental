@@ -108,9 +108,15 @@ function defaultPickup() {
   d.setMinutes(Math.ceil(d.getMinutes() / 30) * 30, 0, 0);
   return toDatetimeLocal(d);
 }
+// Drop-off time is always fixed at 7:00 AM — only the date is user-chosen,
+// same as the customer-facing search on Home.jsx.
+const RETURN_HOUR = 7;
+const RETURN_MINUTE = 0;
+
 function defaultReturn(pickupLocal) {
   const d = new Date(pickupLocal);
   d.setDate(d.getDate() + 1);
+  d.setHours(RETURN_HOUR, RETURN_MINUTE, 0, 0);
   return toDatetimeLocal(d);
 }
 
@@ -221,7 +227,12 @@ export default function ShopBookings() {
     setPickupAt(nextPickup);
     if (new Date(returnAt) <= new Date(nextPickup)) {
       const preservedDurationMs = Math.max(new Date(returnAt) - new Date(pickupAt), 4 * 60 * 60 * 1000);
-      setReturnAt(toDatetimeLocal(new Date(new Date(nextPickup).getTime() + preservedDurationMs)));
+      const nextReturn = new Date(new Date(nextPickup).getTime() + preservedDurationMs);
+      nextReturn.setHours(RETURN_HOUR, RETURN_MINUTE, 0, 0);
+      // Forcing the fixed 7 AM drop-off time can land it back at/before the
+      // new pickup on the same day — bump a day forward when that happens.
+      if (nextReturn <= new Date(nextPickup)) nextReturn.setDate(nextReturn.getDate() + 1);
+      setReturnAt(toDatetimeLocal(nextReturn));
     }
   }
 
@@ -572,7 +583,13 @@ export default function ShopBookings() {
 
             <div className="sb-walkin-modal__window">
               <DateTimePicker label="Pickup date & time" value={pickupAt} onChange={handlePickupChange} min={toDatetimeLocal(new Date())} />
-              <DateTimePicker label="Return date & time" value={returnAt} onChange={setReturnAt} min={pickupAt} />
+              <DateTimePicker
+                label="Return date & time"
+                value={returnAt}
+                onChange={setReturnAt}
+                min={pickupAt}
+                lockedTime={{ hour24: RETURN_HOUR, minute: RETURN_MINUTE }}
+              />
             </div>
             {!windowValid && <div className="sb-error sb-walkin-modal__window-error">Return must be after pickup.</div>}
 
