@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiFetch, apiDownload } from "../services/api";
-import { useRequireCompleteProfile } from "../hooks/useRequireCompleteProfile";
 import { Icon } from "../components/Icon";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
@@ -53,7 +52,9 @@ export default function MyBookings() {
   const [error, setError] = useState(null);
   const [actionBookingId, setActionBookingId] = useState(null);
 
-  useRequireCompleteProfile(navigate);
+  useEffect(() => {
+    if (!localStorage.getItem("accessToken")) navigate("/login");
+  }, [navigate]);
 
   async function loadBookings() {
     setLoading(true);

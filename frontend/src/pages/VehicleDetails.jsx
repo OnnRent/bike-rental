@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { apiFetch } from "../services/api";
-import { useRequireCompleteProfile } from "../hooks/useRequireCompleteProfile";
 import { Icon } from "../components/Icon";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
@@ -33,7 +32,9 @@ export default function VehicleDetails() {
   const shopId = searchParams.get("shopId");
   const state = location.state || {};
 
-  useRequireCompleteProfile(navigate);
+  useEffect(() => {
+    if (!localStorage.getItem("accessToken")) navigate("/login");
+  }, [navigate]);
 
   const searchLocation = state.location || "";
   const pickupAt = state.pickupAt;

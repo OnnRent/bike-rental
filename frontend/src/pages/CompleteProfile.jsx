@@ -85,7 +85,7 @@ export default function CompleteProfile() {
         <div className="profile-columns">
           <div className="profile-left">
             <div className="step-pill">
-              <span className="step-pill__label">Step 2 of 2</span>
+              <span className="step-pill__label">Step 3 of 3</span>
               <span className="step-pill__dot" />
               <span className="step-pill__sub">Almost there</span>
             </div>

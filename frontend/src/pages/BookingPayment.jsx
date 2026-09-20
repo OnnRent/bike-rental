@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { apiFetch } from "../services/api";
-import { useRequireCompleteProfile } from "../hooks/useRequireCompleteProfile";
 import { Icon } from "../components/Icon";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
@@ -35,7 +34,9 @@ export default function BookingPayment() {
   const vehicle = state.vehicle;
   const searchLocation = state.location || "";
 
-  useRequireCompleteProfile(navigate);
+  useEffect(() => {
+    if (!localStorage.getItem("accessToken")) navigate("/login");
+  }, [navigate]);
 
   const [processing, setProcessing] = useState(false);
   const [processingLabel, setProcessingLabel] = useState("Processing payment...");
