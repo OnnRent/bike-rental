@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { apiFetch } from "../services/api";
+import { isProfileComplete } from "../utils/roleRouting";
 import { Icon } from "../components/Icon";
 import { DateTimePicker } from "../components/DateTimePicker";
 import { LocationPicker } from "../components/LocationPicker";
@@ -73,6 +75,22 @@ function Home() {
   const [pickupAt, setPickupAt] = useState(defaultPickup());
   const [returnAt, setReturnAt] = useState(defaultReturn(defaultPickup()));
   const [authModalOpen, setAuthModalOpen] = useState(false);
+
+  // Catches sessions that logged in before the password requirement
+  // existed — an existing rider with no password on file is still
+  // "incomplete" and gets funneled to Complete Profile, same as a brand-new
+  // signup. Shop owners/admins never hit this gate.
+  useEffect(() => {
+    const token = localStorage.getItem("accessToken");
+    if (!token) return;
+    apiFetch("/users/me", { headers: { Authorization: `Bearer ${token}` } })
+      .then((me) => {
+        if (me.role === "user" && !isProfileComplete(me)) {
+          navigate("/complete-profile");
+        }
+      })
+      .catch(() => {});
+  }, [navigate]);
 
   const durationHours = Math.max(1, Math.round((new Date(returnAt) - new Date(pickupAt)) / (1000 * 60 * 60)));
   const durationDays = Math.max(1, Math.ceil(durationHours / 24));
