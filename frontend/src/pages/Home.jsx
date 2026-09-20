@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { apiFetch } from "../services/api";
 import { Icon } from "../components/Icon";
 import { DateTimePicker } from "../components/DateTimePicker";
 import { LocationPicker } from "../components/LocationPicker";
@@ -69,22 +68,6 @@ function Home() {
   const [pickupAt, setPickupAt] = useState(defaultPickup());
   const [returnAt, setReturnAt] = useState(defaultReturn(defaultPickup()));
   const [authModalOpen, setAuthModalOpen] = useState(false);
-
-  // A logged-in rider with no name yet hasn't finished Complete Profile —
-  // bounce them there instead of letting Home render for an incomplete
-  // account. Shop owners/admins are routed elsewhere at login and never hit
-  // this gate.
-  useEffect(() => {
-    const token = localStorage.getItem("accessToken");
-    if (!token) return;
-    apiFetch("/users/me", { headers: { Authorization: `Bearer ${token}` } })
-      .then((me) => {
-        if (me.role === "user" && !me.name) {
-          navigate("/complete-profile");
-        }
-      })
-      .catch(() => {});
-  }, [navigate]);
 
   const durationHours = Math.max(1, Math.round((new Date(returnAt) - new Date(pickupAt)) / (1000 * 60 * 60)));
   const durationDays = Math.max(1, Math.ceil(durationHours / 24));
