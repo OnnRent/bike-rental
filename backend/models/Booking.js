@@ -64,7 +64,7 @@ const bookingSchema = new mongoose.Schema(
       weeklyDiscount: { type: Number, default: 0, min: 0, max: 100 },
       deposit: { type: Number, default: 0, min: 0 },
       minDurationHours: { type: Number, default: 4 },
-      extraKmRate: { type: Number, default: 0, min: 0 },
+      extraHourRate: { type: Number, default: 0, min: 0 },
       estimatedAmount: { type: Number, required: true, min: 0 }, // pre-tax rental estimate at hold time
     },
 

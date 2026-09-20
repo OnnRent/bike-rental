@@ -33,8 +33,8 @@ export default function ShopReturnSettlement() {
             label: "Extra Distance",
             tag: carried.overageKm ? `${carried.overageKm} km over plan` : undefined,
             note: carried.overageKm
-              ? `${carried.overageKm} km over the free allowance at ₹${data.pricing?.extraKmRate || 0}/km.`
-              : "Within the free-km allowance — no distance charge.",
+              ? `${carried.overageKm} km over the reference plan limit — unlimited km policy, not charged.`
+              : "Unlimited kilometers on every plan — no distance charges.",
             value: carried.overageFee || 0,
           },
           {

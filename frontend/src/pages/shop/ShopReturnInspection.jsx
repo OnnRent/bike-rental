@@ -94,7 +94,7 @@ export default function ShopReturnInspection() {
   const startKm = booking.pickup?.odometerIn ?? 0;
   const pickupFuelPercent = Number.isFinite(booking.pickup?.fuelInPercent) ? booking.pickup.fuelInPercent : 100;
   const dailyRate = booking.pricing?.dailyRate || 0;
-  const extraKmRate = booking.pricing?.extraKmRate || 0;
+  const extraHourRate = booking.pricing?.extraHourRate || 0;
   const scheduledDropoff = new Date(booking.returnAt);
 
   const days = Math.max(1, Math.ceil((new Date(booking.returnAt) - new Date(booking.pickupAt)) / (1000 * 60 * 60 * 24)));
@@ -102,16 +102,17 @@ export default function ShopReturnInspection() {
 
   const kmTraveled = Math.max(0, Number(endKm) - startKm) || 0;
   const overageKm = Math.max(0, kmTraveled - freeKmLimit);
-  const overageFee = overageKm * extraKmRate;
+  // Unlimited km on every plan — overage is still shown for reference, never charged.
+  const overageFee = 0;
   const utilizationPercent = freeKmLimit > 0 ? Math.min(Math.round((kmTraveled / freeKmLimit) * 100), 999) : 0;
 
   const fuelShortfallPercent = Math.max(0, pickupFuelPercent - fuelPercent);
   // No fuel charge policy — shortfall is still shown for reference, never charged.
   const fuelFee = 0;
 
-  // Late-return charge: on time or within LATE_GRACE_HOURS -> hourly rate;
-  // beyond that -> a full extra day instead of stacking hourly charges.
-  const extraHourRate = Math.round(dailyRate / 24);
+  // Late-return charge: on time or within LATE_GRACE_HOURS -> the shop's
+  // configured hourly rate; beyond it -> a full extra day instead of
+  // stacking hourly charges.
   const actualDate = timestamp ? new Date(timestamp) : null;
   const lateMs = actualDate ? actualDate - scheduledDropoff : 0;
   const lateHours = Math.max(0, lateMs / (1000 * 60 * 60));
@@ -305,11 +306,8 @@ export default function ShopReturnInspection() {
                 <Icon name="alert" size={20} color="#BA1A1A" />
                 <div>
                   <p>{overageKm} Extra Kilometers Detected</p>
-                  <span>
-                    Overage rate is ₹{extraKmRate}/km. Total excess distance fee: ₹{overageFee.toFixed(2)}.
-                  </span>
+                  <span>Unlimited km policy — shown for reference only, not charged.</span>
                 </div>
-                <strong>+₹{overageFee.toFixed(2)}</strong>
               </div>
             )}
           </section>

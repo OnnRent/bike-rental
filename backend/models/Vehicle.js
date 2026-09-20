@@ -7,8 +7,10 @@ const shopListingSchema = new mongoose.Schema(
     dailyRate: { type: Number, required: true, min: 0 },
     weeklyDiscount: { type: Number, default: 0, min: 0, max: 100 },
     deposit: { type: Number, default: 0, min: 0 },
-    // Charged per km once a rental exceeds its free-km allowance at return.
-    extraKmRate: { type: Number, default: 0, min: 0 },
+    // Charged per hour of late return, up to the grace window (see the
+    // return-inspection late-fee tiers); beyond the grace window a full
+    // day (dailyRate) is charged instead.
+    extraHourRate: { type: Number, default: 0, min: 0 },
     minDurationHours: { type: Number, default: 4, min: 1 },
     addedAt: { type: Date, default: Date.now },
   },
