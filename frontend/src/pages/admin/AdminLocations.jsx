@@ -294,16 +294,16 @@ export default function AdminLocations() {
                 <div>
                   <div className="loc-hub-stat__label">Live Fleet</div>
                   <div className="loc-hub-stat__value" style={{ color: "#141b2b" }}>
-                    0 Units
+                    {loc.liveFleetUnits ?? 0} Units
                   </div>
-                  <div className="loc-hub-stat__sub">Not wired up yet</div>
+                  <div className="loc-hub-stat__sub">Across all listed vehicles</div>
                 </div>
                 <div>
                   <div className="loc-hub-stat__label">Utilization</div>
                   <div className="loc-hub-stat__value" style={{ color: "#141b2b" }}>
-                    0%
+                    {loc.utilizationPercent ?? 0}%
                   </div>
-                  <div className="loc-hub-stat__sub">Not wired up yet</div>
+                  <div className="loc-hub-stat__sub">Trailing 30 days</div>
                 </div>
               </div>
 

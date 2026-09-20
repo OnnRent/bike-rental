@@ -1,3 +1,9 @@
+// Not routed in App.jsx — the walk-in flow goes straight from
+// ShopWalkInUserDetails to ShopWalkInPayment, skipping this step, the same
+// way Login.jsx's SKIP_OTP_SCREEN bypasses OTP everywhere else while MSG91
+// is disabled (backend/services/msg91.js). This page's verify handler is
+// also not wired to a real OTP check (see handleVerify below) — kept as-is,
+// not deleted, for when MSG91 goes live and both need real wiring together.
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Icon } from "../../components/Icon";

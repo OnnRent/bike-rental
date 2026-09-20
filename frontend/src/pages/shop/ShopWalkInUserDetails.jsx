@@ -1,27 +1,21 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { apiFetch } from "../../services/api";
 import { Icon } from "../../components/Icon";
 import { WalkInStepper } from "../../components/WalkInStepper";
 import "../../styles/shop-walkin-flow.css";
 
-const FALLBACK_VEHICLE = {
-  name: "Honda Activa 6G",
-  brand: "Honda",
-  category: "Scooter",
-  spec: "110cc",
-  specSub: "Automatic Petrol",
-  dailyRate: 450,
-  deposit: 1000,
-  weeklyDiscount: 0,
-};
-
 export default function ShopWalkInUserDetails() {
   const navigate = useNavigate();
   const location = useLocation();
   const state = location.state || {};
-  const vehicle = state.vehicle || FALLBACK_VEHICLE;
-  const { pickupAt, returnAt } = state;
+  const { vehicle, pickupAt, returnAt } = state;
+
+  // Reached without a vehicle picked (direct link, refresh) — bounce back to
+  // Bookings to start the walk-in flow properly instead of faking one.
+  useEffect(() => {
+    if (!vehicle) navigate("/shop/bookings", { replace: true });
+  }, [vehicle, navigate]);
 
   const [phone, setPhone] = useState(state.phone ?? "");
   const [name, setName] = useState(state.name ?? "");
@@ -51,6 +45,8 @@ export default function ShopWalkInUserDetails() {
       setSubmitting(false);
     }
   }
+
+  if (!vehicle) return null;
 
   return (
     <div className="wk-page">

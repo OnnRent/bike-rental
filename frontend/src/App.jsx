@@ -33,7 +33,8 @@ const ShopPickupInspection = lazy(() => import("./pages/shop/ShopPickupInspectio
 const ShopReturnInspection = lazy(() => import("./pages/shop/ShopReturnInspection"));
 const ShopReturnSettlement = lazy(() => import("./pages/shop/ShopReturnSettlement"));
 const ShopWalkInUserDetails = lazy(() => import("./pages/shop/ShopWalkInUserDetails"));
-const ShopWalkInOtpVerify = lazy(() => import("./pages/shop/ShopWalkInOtpVerify"));
+// ShopWalkInOtpVerify isn't routed — see the file for why (mirrors Login's
+// SKIP_OTP_SCREEN bypass while MSG91 is disabled).
 const ShopWalkInPayment = lazy(() => import("./pages/shop/ShopWalkInPayment"));
 const ShopFleet = lazy(() => import("./pages/shop/ShopFleet"));
 const ShopFleetSelectVehicle = lazy(() => import("./pages/shop/ShopFleetSelectVehicle"));
@@ -81,7 +82,6 @@ function App() {
             <Route path="bookings/:bookingId/return" element={<ShopReturnInspection />} />
             <Route path="bookings/:bookingId/return/settlement" element={<ShopReturnSettlement />} />
             <Route path="walkin/user-details" element={<ShopWalkInUserDetails />} />
-            <Route path="walkin/otp" element={<ShopWalkInOtpVerify />} />
             <Route path="walkin/payment" element={<ShopWalkInPayment />} />
             <Route path="fleet" element={<ShopFleet />} />
             <Route path="fleet/add" element={<ShopFleetSelectVehicle />} />
