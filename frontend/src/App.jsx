@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import Home from "./pages/Home";
 import { ScrollToTop } from "./components/ScrollToTop";
+import { UserAreaGuard } from "./components/UserAreaGuard";
 
 // Everything except Home is lazy — a rider landing on "/" should only ever
 // download Home's code plus shared vendor chunks, not the entire admin panel
@@ -49,17 +50,20 @@ function App() {
       <ScrollToTop />
       <Suspense fallback={<RouteFallback />}>
         <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/search" element={<SearchResults />} />
-          <Route path="/vehicles/:vehicleId" element={<VehicleDetails />} />
-          <Route path="/vehicles/:vehicleId/pay" element={<BookingPayment />} />
-          <Route path="/booking-confirmed" element={<BookingConfirmed />} />
-          <Route path="/my-bookings" element={<MyBookings />} />
-          <Route path="/profile" element={<Profile />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/complete-profile" element={<CompleteProfile />} />
-          <Route path="/how-it-works" element={<HowItWorks />} />
-          <Route path="/support" element={<Support />} />
+
+          <Route element={<UserAreaGuard />}>
+            <Route path="/" element={<Home />} />
+            <Route path="/search" element={<SearchResults />} />
+            <Route path="/vehicles/:vehicleId" element={<VehicleDetails />} />
+            <Route path="/vehicles/:vehicleId/pay" element={<BookingPayment />} />
+            <Route path="/booking-confirmed" element={<BookingConfirmed />} />
+            <Route path="/my-bookings" element={<MyBookings />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/complete-profile" element={<CompleteProfile />} />
+            <Route path="/how-it-works" element={<HowItWorks />} />
+            <Route path="/support" element={<Support />} />
+          </Route>
 
           <Route path="/admin" element={<AdminLayout />}>
             <Route path="home" element={<Navigate to="/admin/locations" replace />} />

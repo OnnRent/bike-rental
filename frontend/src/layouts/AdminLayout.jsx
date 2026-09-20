@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { apiFetch } from "../services/api";
 import { Icon } from "../components/Icon";
+import { getPostLoginPath } from "../utils/roleRouting";
 import "../styles/admin-layout.css";
 
 const NAV_ITEMS = [
@@ -30,7 +31,15 @@ export default function AdminLayout() {
       return;
     }
     apiFetch("/users/me", { headers: { Authorization: `Bearer ${token}` } })
-      .then(setProfile)
+      .then((user) => {
+        // This console is admin-only — a rider or shop owner account ending
+        // up here (stale link, typed URL) gets bounced to their own home.
+        if (user.role !== "admin") {
+          navigate(getPostLoginPath(user), { replace: true });
+          return;
+        }
+        setProfile(user);
+      })
       .catch(() => {});
   }, [navigate]);
 

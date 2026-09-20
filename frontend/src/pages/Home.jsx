@@ -79,7 +79,8 @@ function Home() {
   // Catches sessions that logged in before the password requirement
   // existed — an existing rider with no password on file is still
   // "incomplete" and gets funneled to Complete Profile, same as a brand-new
-  // signup. Shop owners/admins never hit this gate.
+  // signup. (Shop-owner/admin sessions never reach this: UserAreaGuard bounces
+  // them to their own home before this component's effects run.)
   useEffect(() => {
     const token = localStorage.getItem("accessToken");
     if (!token) return;

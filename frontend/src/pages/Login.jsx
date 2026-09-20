@@ -230,9 +230,16 @@ export default function Login() {
   const [resetDone, setResetDone] = useState(false);
 
   useEffect(() => {
-    if (localStorage.getItem("accessToken")) {
-      navigate("/");
-    }
+    const token = localStorage.getItem("accessToken");
+    if (!token) return;
+    apiFetch("/users/me", { headers: { Authorization: `Bearer ${token}` } })
+      .then((user) => navigate(getPostLoginPath(user)))
+      .catch(() => {
+        // Stale/invalid token — clear it so the login form behaves normally
+        // instead of silently failing every future request.
+        localStorage.removeItem("accessToken");
+        localStorage.removeItem("refreshToken");
+      });
   }, [navigate]);
 
   useEffect(() => {

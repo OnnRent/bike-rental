@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { apiFetch } from "../services/api";
 import { Icon } from "../components/Icon";
+import { getPostLoginPath } from "../utils/roleRouting";
 import "../styles/shop-layout.css";
 
 const NAV_ITEMS = [
@@ -23,7 +24,15 @@ export default function ShopLayout() {
       return;
     }
     apiFetch("/users/me", { headers: { Authorization: `Bearer ${token}` } })
-      .then(setProfile)
+      .then((user) => {
+        // This panel is shop-owner-only — a rider or admin account ending up
+        // here (stale link, typed URL) gets bounced to their own home.
+        if (user.role !== "shop_owner") {
+          navigate(getPostLoginPath(user), { replace: true });
+          return;
+        }
+        setProfile(user);
+      })
       .catch(() => {});
   }, [navigate]);
 
