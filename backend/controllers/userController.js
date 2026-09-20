@@ -1,6 +1,7 @@
 const User = require("../models/User");
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_REGEX = /^[6-9]\d{9}$/;
 
 async function getMe(req, res, next) {
   try {
@@ -62,4 +63,30 @@ async function createUser(req, res, next) {
   }
 }
 
-module.exports = { getUsers, createUser, getMe, completeProfile };
+// Shop-side walk-in identification: look the rider up by phone, and only
+// create a new account if none exists yet — never overwrites an existing
+// user's name. Used by the "Customer / Rider Identification" step so the
+// shop owner doesn't need to know in advance whether this rider has an
+// account.
+async function findOrCreateWalkInUser(req, res, next) {
+  try {
+    const { phone, name } = req.body;
+    if (!PHONE_REGEX.test(phone || "")) {
+      return res.status(422).json({ code: "INVALID_PHONE", message: "Enter a valid 10-digit mobile number" });
+    }
+    if (!name || !name.trim()) {
+      return res.status(422).json({ code: "INVALID_NAME", message: "Enter the rider's name" });
+    }
+
+    let user = await User.findOne({ phone });
+    if (!user) {
+      user = await User.create({ phone, name: name.trim() });
+    }
+
+    res.json(user);
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { getUsers, createUser, getMe, completeProfile, findOrCreateWalkInUser };
