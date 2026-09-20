@@ -413,6 +413,12 @@
   border-radius: 9999px;
   background: #62df7d;
 }
+.bd-live-pill--muted {
+  color: #747686;
+}
+.bd-live-dot--muted {
+  background: #b6b9c7;
+}
 
 .bd-map {
   height: 224px;

@@ -44,211 +44,56 @@ function actionLabelFor(tab, status) {
   return "View detail";
 }
 
-const BOOKINGS = {
-  Today: [
-    {
-      id: "BKG-8812",
-      renter: "Kurnia Lee",
-      phone: "+91 98234 11092",
-      verified: true,
-      vehicle: "Honda Activa 6G",
-      plate: "GA 07 AB 2026",
-      vehicleNote: "110cc",
-      pickup: "24 Oct, 09:00 AM",
-      pickupNote: "Slot window 15 min",
-      pickupBadge: "TODAY",
-      dropoff: "26 Oct, 09:00 AM",
-      dropoffNote: "2 days duration",
-      amount: "₹900",
-      amountNote: "Paid online",
-      amountTone: "good",
-      status: "Confirmed",
-    },
-    {
-      id: "BKG-8809",
-      renter: "Arjun Mehta",
-      phone: "+91 98450 21980",
-      verified: true,
-      vehicle: "Yamaha NMAX 155",
-      plate: "GA 07 AB 4419",
-      vehicleNote: "Maxi",
-      pickup: "24 Oct, 10:30 AM",
-      pickupNote: "Handover completed",
-      dropoff: "27 Oct, 10:30 AM",
-      dropoffNote: "3 days duration",
-      amount: "₹3,600",
-      amountNote: "Deposit held",
-      amountTone: "good",
-      status: "Active",
-    },
-    {
-      id: "BKG-8805",
-      renter: "Rohit Sharma",
-      phone: "+91 97112 34509",
-      verified: false,
-      vehicle: "Royal Enfield Classic 350",
-      plate: "GA 07 AB 9021",
-      vehicleNote: "Cruiser",
-      pickup: "24 Oct, 02:00 PM",
-      pickupNote: "Slot window 30 min",
-      dropoff: "25 Oct, 02:00 PM",
-      dropoffNote: "1 day (24 hrs)",
-      amount: "₹1,500",
-      amountNote: "Pay on pickup",
-      amountTone: "neutral",
-      status: "Confirmed",
-    },
-    {
-      id: "BKG-8798",
-      renter: "Priya Nair",
-      phone: "+91 99012 88412",
-      verified: true,
-      vehicle: "Ather 450X",
-      plate: "GA 07 EV 8912",
-      vehicleNote: "78% SoC",
-      ev: true,
-      pickup: "22 Oct, 11:00 AM",
-      pickupNote: "Original pickup",
-      dropoff: "24 Oct, 11:00 AM",
-      dropoffNote: "Overdue by 42m",
-      overdue: true,
-      amount: "₹1,800",
-      amountNote: "Paid (Deposit active)",
-      amountTone: "good",
-      status: "Due Return",
-    },
-  ],
-  Upcoming: [
-    {
-      id: "BKG-8830",
-      renter: "Sneha Kulkarni",
-      phone: "+91 90211 34410",
-      verified: true,
-      vehicle: "TVS Ntorq 125",
-      plate: "GA 07 AB 5581",
-      vehicleNote: "125cc",
-      pickup: "28 Oct, 09:00 AM",
-      pickupNote: "Slot window 15 min",
-      dropoff: "29 Oct, 09:00 AM",
-      dropoffNote: "1 day duration",
-      amount: "₹500",
-      amountNote: "Pay on pickup",
-      amountTone: "neutral",
-      status: "Confirmed",
-    },
-    {
-      id: "BKG-8834",
-      renter: "Owais Ahmad",
-      phone: "+91 96501 22087",
-      verified: true,
-      vehicle: "Bajaj Pulsar NS200",
-      plate: "GA 07 AB 7723",
-      vehicleNote: "Premium",
-      pickup: "30 Oct, 04:00 PM",
-      pickupNote: "Slot window 30 min",
-      dropoff: "01 Nov, 04:00 PM",
-      dropoffNote: "2 days duration",
-      amount: "₹1,300",
-      amountNote: "Paid online",
-      amountTone: "good",
-      status: "Confirmed",
-    },
-  ],
-  Active: [
-    {
-      id: "BKG-8809",
-      renter: "Arjun Mehta",
-      phone: "+91 98450 21980",
-      verified: true,
-      vehicle: "Yamaha NMAX 155",
-      plate: "GA 07 AB 4419",
-      vehicleNote: "Maxi",
-      pickup: "24 Oct, 10:30 AM",
-      pickupNote: "Handover completed",
-      dropoff: "27 Oct, 10:30 AM",
-      dropoffNote: "3 days duration",
-      amount: "₹3,600",
-      amountNote: "Deposit held",
-      amountTone: "good",
-      status: "Active",
-    },
-    {
-      id: "BKG-8798",
-      renter: "Priya Nair",
-      phone: "+91 99012 88412",
-      verified: true,
-      vehicle: "Ather 450X",
-      plate: "GA 07 EV 8912",
-      vehicleNote: "78% SoC",
-      ev: true,
-      pickup: "22 Oct, 11:00 AM",
-      pickupNote: "Original pickup",
-      dropoff: "24 Oct, 11:00 AM",
-      dropoffNote: "Overdue by 42m",
-      overdue: true,
-      amount: "₹1,800",
-      amountNote: "Paid (Deposit active)",
-      amountTone: "good",
-      status: "Due Return",
-    },
-  ],
-  Completed: [
-    {
-      id: "BKG-8770",
-      renter: "Meera Pillai",
-      phone: "+91 93441 02298",
-      verified: true,
-      vehicle: "Honda Dio 110",
-      plate: "GA 07 AB 3390",
-      vehicleNote: "110cc",
-      pickup: "18 Oct, 09:00 AM",
-      pickupNote: "Handover completed",
-      dropoff: "19 Oct, 09:00 AM",
-      dropoffNote: "Returned on time",
-      amount: "₹450",
-      amountNote: "Paid online",
-      amountTone: "good",
-      status: "Completed",
-    },
-    {
-      id: "BKG-8761",
-      renter: "Karthik Subramaniam",
-      phone: "+91 91234 55810",
-      verified: true,
-      vehicle: "TVS iQube",
-      plate: "GA 07 EV 1187",
-      vehicleNote: "Electric",
-      ev: true,
-      pickup: "16 Oct, 01:00 PM",
-      pickupNote: "Handover completed",
-      dropoff: "17 Oct, 01:00 PM",
-      dropoffNote: "Returned on time",
-      amount: "₹700",
-      amountNote: "Paid online",
-      amountTone: "good",
-      status: "Completed",
-    },
-    {
-      id: "BKG-8755",
-      renter: "Nisha Shah",
-      phone: "+91 90045 67721",
-      verified: false,
-      vehicle: "Suzuki Access 125",
-      plate: "GA 07 AB 6642",
-      vehicleNote: "125cc",
-      pickup: "14 Oct, 10:00 AM",
-      pickupNote: "Handover completed",
-      dropoff: "15 Oct, 10:00 AM",
-      dropoffNote: "Returned late",
-      amount: "₹500",
-      amountNote: "Pay on pickup",
-      amountTone: "neutral",
-      status: "Completed",
-    },
-  ],
-};
+function formatWindow(value) {
+  if (!value) return "—";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) + ", " + d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+}
+function isSameDay(a, b) {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
 
-const TAB_COUNTS = { Today: 8, Upcoming: 14, Active: 18, Completed: 42 };
+// Maps a raw Booking document (backend/models/Booking.js) to the row shape
+// this table renders. "Verified" reuses pickup.licenseVerified — accurate
+// pre-pickup (always false, since it's only set at pickup) and post-pickup.
+function toRow(b) {
+  const now = new Date();
+  const pickupAt = new Date(b.pickupAt);
+  const returnAt = new Date(b.returnAt);
+  const overdue = b.status === "active" && returnAt < now;
+  const durationDays = Math.max(1, Math.round((returnAt - pickupAt) / (1000 * 60 * 60 * 24)));
+
+  let status = "Confirmed";
+  if (b.status === "active") status = overdue || isSameDay(returnAt, now) ? "Due Return" : "Active";
+  else if (b.status === "completed") status = "Completed";
+
+  const paid = b.payment?.status === "paid";
+  return {
+    id: b._id,
+    renter: b.userSnapshot?.name || "—",
+    phone: b.userSnapshot?.phone || "—",
+    verified: Boolean(b.pickup?.licenseVerified),
+    vehicle: b.vehicleSnapshot?.name || "—",
+    plate: b.vehicleSnapshot?.plate,
+    vehicleNote: b.vehicleSnapshot?.spec || b.vehicleSnapshot?.category,
+    ev: b.vehicleSnapshot?.category === "E-Bike",
+    pickup: formatWindow(b.pickupAt),
+    pickupNote: b.pickup?.completedAt ? "Handover completed" : "Awaiting pickup",
+    pickupBadge: isSameDay(pickupAt, now) ? "TODAY" : null,
+    dropoff: formatWindow(b.returnAt),
+    dropoffNote: overdue
+      ? `Overdue by ${Math.max(1, Math.round((now - returnAt) / (1000 * 60)))}m`
+      : b.status === "completed"
+        ? "Returned"
+        : `${durationDays} day${durationDays > 1 ? "s" : ""} duration`,
+    overdue,
+    amount: `₹${(b.pricing?.estimatedAmount || 0).toLocaleString("en-IN")}`,
+    amountNote: paid ? "Paid online" : b.payment?.method === "cash" ? "Paid in cash" : "Pay on pickup",
+    amountTone: paid || b.payment?.method === "cash" ? "good" : "neutral",
+    status,
+  };
+}
 
 const DATE_PRESETS = ["Today", "Tomorrow", "This Weekend"];
 
@@ -274,15 +119,82 @@ export default function ShopBookings() {
   const token = localStorage.getItem("accessToken");
   const [tab, setTab] = useState("Today");
   const [preset, setPreset] = useState("Today");
+  const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
-  const rows = BOOKINGS[tab];
+  const [stats, setStats] = useState(null);
+  const [bookings, setBookings] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [listError, setListError] = useState(null);
+  const [tabCounts, setTabCounts] = useState({ Today: 0, Upcoming: 0, Active: 0, Completed: 0 });
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter((b) => `${b.renter} ${b.phone} ${b.vehicle} ${b.plate}`.toLowerCase().includes(q));
-  }, [rows, search]);
+  const filtered = useMemo(() => bookings.map(toRow), [bookings]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setSearch(searchInput), 300);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [tab, search, pageSize]);
+
+  useEffect(() => {
+    async function loadBookings() {
+      setLoading(true);
+      setListError(null);
+      try {
+        const params = new URLSearchParams({ tab: tab.toLowerCase(), page: String(page), limit: String(pageSize) });
+        if (search) params.set("search", search);
+        const data = await apiFetch(`/bookings?${params.toString()}`, { headers: { Authorization: `Bearer ${token}` } });
+        setBookings(data.items);
+        setTotal(data.total);
+        setTotalPages(data.totalPages);
+      } catch (err) {
+        setListError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadBookings();
+  }, [tab, search, page, pageSize]);
+
+  useEffect(() => {
+    async function loadTabCounts() {
+      const tabs = ["today", "upcoming", "active", "completed"];
+      const params = (t) => {
+        const p = new URLSearchParams({ tab: t, page: "1", limit: "1" });
+        if (search) p.set("search", search);
+        return p.toString();
+      };
+      const results = await Promise.allSettled(
+        tabs.map((t) => apiFetch(`/bookings?${params(t)}`, { headers: { Authorization: `Bearer ${token}` } })),
+      );
+      setTabCounts({
+        Today: results[0].status === "fulfilled" ? results[0].value.total : 0,
+        Upcoming: results[1].status === "fulfilled" ? results[1].value.total : 0,
+        Active: results[2].status === "fulfilled" ? results[2].value.total : 0,
+        Completed: results[3].status === "fulfilled" ? results[3].value.total : 0,
+      });
+    }
+    loadTabCounts();
+  }, [search]);
+
+  useEffect(() => {
+    async function loadStats() {
+      try {
+        const data = await apiFetch("/bookings/stats", { headers: { Authorization: `Bearer ${token}` } });
+        setStats(data);
+      } catch {
+        // Non-critical — the stat cards just show 0s if this fails.
+      }
+    }
+    loadStats();
+  }, []);
 
   // Walk-in Rent modal
   const [walkInOpen, setWalkInOpen] = useState(false);
@@ -369,11 +281,14 @@ export default function ShopBookings() {
           <div className="sb-stat-card__text">
             <span className="sb-stat-card__label">Total Bookings</span>
             <div className="sb-stat-card__value-row">
-              <span className="sb-stat-card__value">82</span>
-              <span className="sb-stat-card__trend">
-                <Icon name="trendingUp" size={13} />
-                +12%
-              </span>
+              <span className="sb-stat-card__value">{stats?.totalBookings?.value ?? "—"}</span>
+              {stats && (
+                <span className="sb-stat-card__trend">
+                  <Icon name={stats.totalBookings.trendPercent < 0 ? "trendingDown" : "trendingUp"} size={13} />
+                  {stats.totalBookings.trendPercent > 0 ? "+" : ""}
+                  {stats.totalBookings.trendPercent}%
+                </span>
+              )}
             </div>
             <span className="sb-stat-card__sub">Across all fleet tiers</span>
           </div>
@@ -386,7 +301,7 @@ export default function ShopBookings() {
           <div className="sb-stat-card__text">
             <span className="sb-stat-card__label">Active Rentals</span>
             <div className="sb-stat-card__value-row">
-              <span className="sb-stat-card__value">18</span>
+              <span className="sb-stat-card__value">{stats?.activeRentals?.value ?? "—"}</span>
               <span className="sb-stat-card__sub-inline">on tarmac</span>
             </div>
             <span className="sb-stat-card__sub sb-stat-card__sub--live">
@@ -403,10 +318,10 @@ export default function ShopBookings() {
           <div className="sb-stat-card__text">
             <span className="sb-stat-card__label">Today's Pickups</span>
             <div className="sb-stat-card__value-row">
-              <span className="sb-stat-card__value">8</span>
-              <span className="sb-stat-card__sub-inline sb-stat-card__sub-inline--secondary">3 completed</span>
+              <span className="sb-stat-card__value">{stats?.todaysPickups?.value ?? "—"}</span>
+              <span className="sb-stat-card__sub-inline sb-stat-card__sub-inline--secondary">{stats?.todaysPickups?.completed ?? 0} completed</span>
             </div>
-            <span className="sb-stat-card__sub">Calangute Hub Depot</span>
+            <span className="sb-stat-card__sub">Your shop hub</span>
           </div>
           <div className="sb-stat-card__icon sb-stat-card__icon--secondary">
             <Icon name="key" size={22} />
@@ -417,8 +332,8 @@ export default function ShopBookings() {
           <div className="sb-stat-card__text">
             <span className="sb-stat-card__label">Pending Returns</span>
             <div className="sb-stat-card__value-row">
-              <span className="sb-stat-card__value sb-stat-card__value--error">5</span>
-              <span className="sb-stat-card__sub-inline sb-stat-card__sub-inline--error">1 overdue</span>
+              <span className="sb-stat-card__value sb-stat-card__value--error">{stats?.pendingReturns?.value ?? "—"}</span>
+              <span className="sb-stat-card__sub-inline sb-stat-card__sub-inline--error">{stats?.pendingReturns?.overdue ?? 0} overdue</span>
             </div>
             <span className="sb-stat-card__sub">Requires helmet check</span>
           </div>
@@ -461,15 +376,15 @@ export default function ShopBookings() {
               {TABS.map((t) => (
                 <button key={t} className={tab === t ? "sb-tab sb-tab--active" : "sb-tab"} onClick={() => setTab(t)}>
                   {t}
-                  <span className="sb-tab__count">{TAB_COUNTS[t]}</span>
+                  <span className="sb-tab__count">{tabCounts[t]}</span>
                 </button>
               ))}
             </div>
             <div className="sb-search">
               <Icon name="search" size={18} />
-              <input placeholder="Search by user name or phone" value={search} onChange={(e) => setSearch(e.target.value)} />
-              {search && (
-                <button className="sb-search__clear" onClick={() => setSearch("")} title="Clear">
+              <input placeholder="Search by user name or phone" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+              {searchInput && (
+                <button className="sb-search__clear" onClick={() => setSearchInput("")} title="Clear">
                   <Icon name="close" size={14} />
                 </button>
               )}
@@ -491,14 +406,26 @@ export default function ShopBookings() {
               </tr>
             </thead>
             <tbody>
-              {filtered.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="sb-empty-cell">
+                    Loading bookings...
+                  </td>
+                </tr>
+              ) : listError ? (
+                <tr>
+                  <td colSpan={7} className="sb-empty-cell">
+                    Couldn't load bookings — {listError}
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="sb-empty-cell">
                     <div className="sb-empty-state">
                       <Icon name="twoWheeler" size={28} color="#747686" />
                       <div className="sb-empty-state__title">No bookings matching filter</div>
                       <p className="sb-empty-state__desc">Try clearing your search query or selecting a broader date range.</p>
-                      <button className="sb-empty-state__reset" onClick={() => setSearch("")}>
+                      <button className="sb-empty-state__reset" onClick={() => setSearchInput("")}>
                         Reset filters
                       </button>
                     </div>
@@ -541,7 +468,7 @@ export default function ShopBookings() {
                           <div>
                             <div className="sb-vehicle-name">{b.vehicle}</div>
                             <div className="sb-vehicle-meta">
-                              {b.status === "Confirmed" ? (
+                              {!b.plate ? (
                                 <span className="sb-plate sb-plate--pending">Assigned at pickup</span>
                               ) : (
                                 <span className="sb-plate">{b.plate}</span>
@@ -606,22 +533,24 @@ export default function ShopBookings() {
 
         <div className="sb-footer">
           <div className="sb-footer__summary">
-            Showing <strong>{filtered.length}</strong> of <strong>{TAB_COUNTS[tab]}</strong> {tab.toLowerCase()} reservations
+            Showing <strong>{filtered.length}</strong> of <strong>{total}</strong> {tab.toLowerCase()} reservations
           </div>
           <div className="sb-footer__pagination">
             <div className="sb-rows-select">
               <span>Rows per page:</span>
-              <select defaultValue="10">
-                <option>10</option>
-                <option>20</option>
-                <option>50</option>
+              <select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
               </select>
             </div>
-            <button className="sb-pagination__arrow" disabled>
+            <button className="sb-pagination__arrow" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
               <Icon name="chevronLeft" size={16} />
             </button>
-            <span className="sb-pagination__page">1 / 2</span>
-            <button className="sb-pagination__arrow">
+            <span className="sb-pagination__page">
+              {page} / {totalPages}
+            </span>
+            <button className="sb-pagination__arrow" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
               <Icon name="chevronRight" size={16} />
             </button>
           </div>

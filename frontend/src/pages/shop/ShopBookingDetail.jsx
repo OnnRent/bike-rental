@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { apiFetch } from "../../services/api";
 import { Icon } from "../../components/Icon";
 import "../../styles/shop-booking-detail.css";
 
-// Which flow this booking is in, driven by the status the list passed
-// through navigation state — not just a fixed "always show pickup" page.
+// Which flow this booking is in, driven by the booking's real status once
+// loaded (falling back to the list's nav-state hint while loading).
 function flowFor(status) {
   if (status === "Active" || status === "Due Return") return "return";
   if (status === "Completed") return "completed";
@@ -18,39 +19,25 @@ const STATUS_LABEL = {
   Completed: "Completed · Returned",
 };
 
-// Dummy — a single fixed booking record. Real per-id lookup comes later
-// once this flow is wired to the booking API.
-const BOOKING = {
-  id: "GBH-8921",
-  renter: "Kurnia Lee",
-  verified: true,
-  uid: "USR-4412",
-  phone: "+91 98234 11092",
-  email: "kurnia.lee@gmail.com",
-  createdAt: "23 Oct 2026, 07:42 PM",
-  vehicle: "Honda Activa 6G (Pearl Nightstar Black)",
-  rate: "₹450/day · ₹60/hr",
-  displacement: "109.51 cc",
-  transmission: "CVT Auto",
-  fuelOdo: "Petrol · 14.2k",
-  pickup: { scheduled: "24 Oct, 09:00 AM", odometerIn: "14,210 km", plate: "GA 07 AB 2026" },
-  dropoff: { scheduled: "26 Oct, 09:00 AM" },
-  location: "Calangute Yard · Stn #04",
-  coords: "Lat: 15.5438° N, Long: 73.7553° E",
-  scheduleFrom: { date: "24 Oct 2026, 09:00 AM", place: "Goa Bike Hub - Calangute Main Yard" },
-  scheduleTo: { date: "26 Oct 2026, 09:00 AM", place: "Goa Bike Hub - Calangute Main Yard" },
-  durationLabel: "2 Days Total",
-  charges: [
-    { label: "Base Rental (2 days @ ₹450)", value: "₹900.00" },
-    { label: "2× ISI Certified Helmets", value: "Included Free", tone: "good" },
-    { label: "Heavy Duty Phone Mount Add-on", value: "₹50.00" },
-    { label: "Platform GST & Fees (18%)", value: "₹85.00" },
-    { label: "Coupon: GOAFIRST", value: "-₹100.00", tone: "good", icon: "sell" },
-  ],
-  totalPaid: "₹1,035",
-  paidVia: "Online via UPI · Ref: #UPI-99481",
-  deposit: "₹1,000.00",
-};
+function formatWindow(value) {
+  if (!value) return "—";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) + ", " + d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+}
+
+// Maps a raw Booking document to the display statuses this page (and the
+// list it's linked from) use — same rule as ShopBookings.jsx's toRow().
+function displayStatusFor(b) {
+  if (!b) return "Confirmed";
+  if (b.status === "active") {
+    const overdue = new Date(b.returnAt) < new Date();
+    const dueToday = new Date(b.returnAt).toDateString() === new Date().toDateString();
+    return overdue || dueToday ? "Due Return" : "Active";
+  }
+  if (b.status === "completed") return "Completed";
+  return "Confirmed";
+}
 
 const CHECKLIST_ITEMS = [
   "Physical Driving Licence inspected and matches UID",
@@ -62,10 +49,35 @@ export default function ShopBookingDetail() {
   const navigate = useNavigate();
   const location = useLocation();
   const { bookingId } = useParams();
-  const status = location.state?.status || "Confirmed";
-  const flow = flowFor(status);
+  const token = localStorage.getItem("accessToken");
+
+  const [booking, setBooking] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [checked, setChecked] = useState(CHECKLIST_ITEMS.map(() => true));
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    apiFetch(`/bookings/${bookingId}`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((data) => {
+        if (!cancelled) setBooking(data);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [bookingId, token]);
+
+  const status = booking ? displayStatusFor(booking) : location.state?.status || "Confirmed";
+  const flow = flowFor(status);
 
   const allChecked = checked.every(Boolean);
 
@@ -78,6 +90,68 @@ export default function ShopBookingDetail() {
     navigate(`/shop/bookings/${bookingId}/pickup`);
   }
 
+  if (loading) {
+    return (
+      <div className="bd-page">
+        <div className="bd-card">Loading booking...</div>
+      </div>
+    );
+  }
+  if (error || !booking) {
+    return (
+      <div className="bd-page">
+        <div className="bd-card">{error || "Booking not found"}</div>
+      </div>
+    );
+  }
+
+  const bookingRef = booking._id.slice(-6).toUpperCase();
+  const durationDays = Math.max(1, Math.round((new Date(booking.returnAt) - new Date(booking.pickupAt)) / (1000 * 60 * 60 * 24)));
+  const shopPlace = `${booking.shopSnapshot?.shopName || ""} · ${booking.shopSnapshot?.city || ""}, ${booking.shopSnapshot?.state || ""}`;
+  const paid = booking.payment?.status === "paid";
+  const charges = [{ label: `Base Rental (${durationDays} day${durationDays > 1 ? "s" : ""} @ ₹${booking.pricing.dailyRate})`, value: `₹${booking.pricing.estimatedAmount.toLocaleString("en-IN")}` }];
+  if (booking.return?.charges?.length) {
+    for (const c of booking.return.charges) {
+      charges.push({ label: c.label, value: `₹${c.amount.toLocaleString("en-IN")}`, tone: c.amount === 0 ? "good" : undefined });
+    }
+  }
+  const totalPaid = booking.pricing.estimatedAmount + (booking.return?.extraPaymentTotal || 0);
+  const paidVia = paid
+    ? `Online${booking.payment?.reference ? ` · Ref: #${booking.payment.reference}` : ""}`
+    : booking.payment?.method === "cash"
+      ? "Cash collected at pickup"
+      : "Payment pending";
+  // BOOKING keeps the mock's shape for the JSX below, backed by real fields.
+  const BOOKING = {
+    renter: booking.userSnapshot?.name || "—",
+    verified: Boolean(booking.pickup?.licenseVerified),
+    uid: bookingRef,
+    phone: booking.userSnapshot?.phone || "—",
+    email: null,
+    createdAt: formatWindow(booking.createdAt),
+    vehicle: booking.vehicleSnapshot?.name || "—",
+    rate: `₹${booking.pricing.dailyRate}/day`,
+    displacement: booking.vehicleSnapshot?.spec || "—",
+    transmission: booking.vehicleSnapshot?.transmission || "—",
+    fuelOdo: booking.pickup?.odometerIn ? `${booking.pickup.fuelInPercent ?? "—"}% fuel · ${booking.pickup.odometerIn.toLocaleString("en-IN")} km` : "Not yet recorded",
+    pickup: {
+      scheduled: formatWindow(booking.pickupAt),
+      odometerIn: booking.pickup?.odometerIn ? `${booking.pickup.odometerIn.toLocaleString("en-IN")} km` : "Pending",
+      plate: booking.vehicleSnapshot?.plate || "Assigned at pickup",
+    },
+    dropoff: { scheduled: formatWindow(booking.returnAt) },
+    location: shopPlace,
+    scheduleFrom: { date: formatWindow(booking.pickupAt), place: shopPlace },
+    scheduleTo: { date: formatWindow(booking.returnAt), place: shopPlace },
+    durationLabel: `${durationDays} Day${durationDays > 1 ? "s" : ""} Total`,
+    charges,
+    totalPaid: `₹${totalPaid.toLocaleString("en-IN")}`,
+    paidVia,
+    deposit: `₹${(booking.pricing.deposit || 0).toLocaleString("en-IN")}`,
+    odometerOut: booking.return?.odometerOut ? `${booking.return.odometerOut.toLocaleString("en-IN")} km` : "Pending check",
+    extraFees: `₹${(booking.return?.extraPaymentTotal || 0).toLocaleString("en-IN")}`,
+  };
+
   return (
     <div className="bd-page">
       <nav className="bd-breadcrumb">
@@ -87,7 +161,7 @@ export default function ShopBookingDetail() {
         </Link>
         <Icon name="chevronRight" size={14} />
         <span className="bd-breadcrumb__current">
-          Booking #{bookingId} ({BOOKING.renter})
+          Booking #{bookingRef} ({BOOKING.renter})
         </span>
         <Icon name="chevronRight" size={14} />
         <span className="bd-breadcrumb__active">Details</span>
@@ -96,7 +170,7 @@ export default function ShopBookingDetail() {
       <div className="bd-header-bar">
         <div className="bd-header-bar__left">
           <div className="bd-header-bar__id-row">
-            <span className="bd-header-bar__id">#{bookingId}</span>
+            <span className="bd-header-bar__id">#{bookingRef}</span>
             <span className="bd-header-bar__status">
               <span className="bd-header-bar__status-dot" />
               {STATUS_LABEL[status] || status}
@@ -131,10 +205,12 @@ export default function ShopBookingDetail() {
                     <Icon name="phone" size={14} color="#747686" />
                     {BOOKING.phone}
                   </span>
-                  <span>
-                    <Icon name="mail" size={14} color="#747686" />
-                    {BOOKING.email}
-                  </span>
+                  {BOOKING.email && (
+                    <span>
+                      <Icon name="mail" size={14} color="#747686" />
+                      {BOOKING.email}
+                    </span>
+                  )}
                 </div>
               </div>
               <span className="bd-profile-uid">UID: #{BOOKING.uid}</span>
@@ -250,11 +326,11 @@ export default function ShopBookingDetail() {
                   </div>
                   <div>
                     <span>Odometer Out:</span>
-                    <span className={flow === "completed" ? undefined : "bd-muted"}>{flow === "completed" ? "14,860 km" : "Pending check"}</span>
+                    <span className={flow === "completed" ? undefined : "bd-muted"}>{BOOKING.odometerOut}</span>
                   </div>
                   <div>
                     <span>Extra Fees:</span>
-                    <span className="bd-muted">₹0.00</span>
+                    <span className="bd-muted">{BOOKING.extraFees}</span>
                   </div>
                 </div>
                 {flow === "return" ? (
@@ -286,27 +362,22 @@ export default function ShopBookingDetail() {
                 <Icon name="send" size={20} color="#0034A8" />
                 <span className="bd-log-title">Vehicle Telemetry</span>
               </div>
-              <span className="bd-live-pill">
-                <span className="bd-live-dot" />
-                Live GPS Signal
+              <span className="bd-live-pill bd-live-pill--muted">
+                <span className="bd-live-dot bd-live-dot--muted" />
+                Not Tracked
               </span>
             </div>
             <div className="bd-map">
               <div className="bd-map__top">
                 <span className="bd-map__location">{BOOKING.location}</span>
-                <button className="bd-map__navbtn" title="Recenter">
-                  <Icon name="send" size={16} />
-                </button>
               </div>
               <div className="bd-map__pin-wrap">
-                <span className="bd-map__pin-pulse" />
                 <span className="bd-map__pin">
                   <Icon name="twoWheeler" size={16} color="#FFFFFF" />
                 </span>
               </div>
               <div className="bd-map__coords">
-                <span>{BOOKING.coords}</span>
-                <span>Updated 12s ago</span>
+                <span>Live GPS tracking isn't wired up yet</span>
               </div>
             </div>
           </section>
