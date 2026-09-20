@@ -9,7 +9,7 @@ const NAV_ITEMS = [
   { path: "/admin/locations", label: "Locations", icon: "pinDrop" },
   { path: "/admin/shop-owners", label: "Shop Owners", icon: "badge" },
   { path: "/admin/vehicles", label: "Vehicles", icon: "twoWheeler" },
-  { path: "/admin/analytics", label: "Analytics", icon: "insights", locked: true },
+  { path: "/admin/analytics", label: "Analytics", icon: "insights" },
 ];
 
 const ROLE_LABELS = {
