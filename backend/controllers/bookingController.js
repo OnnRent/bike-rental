@@ -111,6 +111,7 @@ async function getFleetAvailability(req, res, next) {
           spec: v.spec,
           specSub: v.specSub,
           transmission: v.transmission,
+          images: v.images,
           dailyRate: listing.dailyRate,
           weeklyDiscount: listing.weeklyDiscount,
           deposit: listing.deposit,

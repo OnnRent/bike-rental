@@ -639,7 +639,11 @@ export default function ShopBookings() {
                           )}
                         </div>
                         <div className="sb-fleet-card__thumb">
-                          <Icon name={v.category === "E-Bike" ? "bolt" : "twoWheeler"} size={28} color="#3f58b2" />
+                          {v.images?.[0] ? (
+                            <img src={v.images[0]} alt={v.name} className="sb-fleet-card__thumb-img" />
+                          ) : (
+                            <Icon name={v.category === "E-Bike" ? "bolt" : "twoWheeler"} size={28} color="#3f58b2" />
+                          )}
                         </div>
                         <div className="sb-fleet-card__name">{v.name}</div>
                         <div className="sb-fleet-card__meta">
