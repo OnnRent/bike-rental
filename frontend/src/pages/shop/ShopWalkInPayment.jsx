@@ -4,10 +4,6 @@ import { Icon } from "../../components/Icon";
 import { WalkInStepper } from "../../components/WalkInStepper";
 import "../../styles/shop-walkin-flow.css";
 
-const HELMET_RATE_PER_DAY = 100;
-const COUPON_CODE = "WALKIN100";
-const COUPON_DISCOUNT = 100;
-
 function formatWindow(value) {
   if (!value) return "—";
   const d = new Date(value);
@@ -28,10 +24,6 @@ export default function ShopWalkInPayment() {
 
   const { vehicle, pickupAt, returnAt, phone, name } = state || {};
 
-  const [helmetCount, setHelmetCount] = useState(1);
-  const [couponInput, setCouponInput] = useState("");
-  const [couponApplied, setCouponApplied] = useState(false);
-  const [couponError, setCouponError] = useState(null);
   const [amountReceived, setAmountReceived] = useState(0);
   const [receivedTouched, setReceivedTouched] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -47,29 +39,12 @@ export default function ShopWalkInPayment() {
 
   const discountMultiplier = days >= 7 && vehicle.weeklyDiscount ? 1 - vehicle.weeklyDiscount / 100 : 1;
   const baseRental = Math.round(days * vehicle.dailyRate * discountMultiplier);
-  const helmetTotal = helmetCount * HELMET_RATE_PER_DAY * days;
   const deposit = vehicle.deposit || 0;
-  const couponDiscount = couponApplied ? COUPON_DISCOUNT : 0;
-  const totalPayable = Math.max(0, baseRental + helmetTotal + deposit - couponDiscount);
+  const totalPayable = Math.max(0, baseRental + deposit);
 
   const received = receivedTouched ? Number(amountReceived) || 0 : totalPayable;
   const change = received - totalPayable;
   const canConfirm = received >= totalPayable;
-
-  function updateHelmets(delta) {
-    setHelmetCount((c) => Math.max(0, Math.min(2, c + delta)));
-  }
-  function applyCoupon() {
-    const code = couponInput.trim().toUpperCase();
-    if (!code) return;
-    if (code === COUPON_CODE) {
-      setCouponApplied(true);
-      setCouponError(null);
-    } else {
-      setCouponApplied(false);
-      setCouponError("Invalid or expired coupon code");
-    }
-  }
 
   function handleConfirm() {
     if (!canConfirm) return;
@@ -152,72 +127,6 @@ export default function ShopWalkInPayment() {
                   <span className="wk-window-row__value">+91 {phone || "—"}</span>
                 </div>
               </div>
-              <span className="wk-window-badge">
-                <Icon name="checkCircle" size={12} /> OTP Verified
-              </span>
-            </div>
-          </div>
-
-          <div className="wk-card">
-            <div className="wk-card__head">
-              <span className="wk-card__title">Pillion Add-on &amp; Coupon</span>
-              <p className="wk-card__subtitle">Standard booking includes 1 primary rider helmet. Add extra for co-rider.</p>
-            </div>
-
-            <div className="wk-addon-row">
-              <div className="wk-addon-row__left">
-                <div className="wk-addon-row__icon">
-                  <Icon name="shield" size={18} />
-                </div>
-                <div className="wk-addon-row__body">
-                  <span className="wk-addon-row__title">ISI Certified Extra Helmet</span>
-                  <span className="wk-addon-row__sub">₹{HELMET_RATE_PER_DAY}/day per helmet</span>
-                </div>
-              </div>
-              <div className="wk-stepper-control">
-                <button type="button" onClick={() => updateHelmets(-1)} disabled={helmetCount === 0}>
-                  <Icon name="minus" size={14} />
-                </button>
-                <span>{helmetCount}</span>
-                <button type="button" onClick={() => updateHelmets(1)} disabled={helmetCount === 2}>
-                  <Icon name="plus" size={14} />
-                </button>
-              </div>
-            </div>
-
-            <div className="wk-field">
-              <label>
-                <span>Discount / Operational Promo</span>
-              </label>
-              <div className="wk-coupon-row">
-                <div className="wk-input-wrap wk-input-wrap--icon-left">
-                  <Icon name="sell" size={16} />
-                  <input
-                    type="text"
-                    placeholder="Enter coupon code"
-                    value={couponInput}
-                    onChange={(e) => {
-                      setCouponInput(e.target.value);
-                      setCouponApplied(false);
-                      setCouponError(null);
-                    }}
-                  />
-                </div>
-                <button className="wk-coupon-apply-btn" type="button" onClick={applyCoupon}>
-                  Apply
-                </button>
-              </div>
-              {couponApplied && (
-                <div className="wk-coupon-status wk-coupon-status--ok">
-                  <span>Coupon {COUPON_CODE} applied successfully</span>
-                  <span>-₹{COUPON_DISCOUNT}</span>
-                </div>
-              )}
-              {couponError && (
-                <div className="wk-coupon-status wk-coupon-status--error">
-                  <span>{couponError}</span>
-                </div>
-              )}
             </div>
           </div>
 
@@ -280,28 +189,6 @@ export default function ShopWalkInPayment() {
                 </div>
                 <span className="wk-summary-line__value">₹{baseRental.toLocaleString("en-IN")}</span>
               </div>
-
-              {helmetCount > 0 && (
-                <div className="wk-summary-line">
-                  <div className="wk-summary-line__label">
-                    <span>
-                      Extra Helmet ({helmetCount}x, {days} Day{days > 1 ? "s" : ""})
-                    </span>
-                    <span className="wk-summary-line__sub">Pillion ISI Safety Guard</span>
-                  </div>
-                  <span className="wk-summary-line__value">₹{helmetTotal.toLocaleString("en-IN")}</span>
-                </div>
-              )}
-
-              {couponApplied && (
-                <div className="wk-summary-line">
-                  <div className="wk-summary-line__label">
-                    <span>Coupon Discount</span>
-                    <span className="wk-summary-line__sub wk-summary-line__sub--good">{COUPON_CODE} applied</span>
-                  </div>
-                  <span className="wk-summary-line__value wk-summary-line__value--discount">-₹{COUPON_DISCOUNT}</span>
-                </div>
-              )}
 
               <div className="wk-summary-line">
                 <div className="wk-summary-line__label">

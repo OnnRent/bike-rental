@@ -2,7 +2,6 @@ import { Icon } from "./Icon";
 
 const STEPS = [
   { key: "user", label: "User Details" },
-  { key: "otp", label: "OTP Verification" },
   { key: "payment", label: "Payment" },
 ];
 
