@@ -8,6 +8,7 @@ const shopOwnerRoutes = require("./routes/shopOwnerRoutes");
 const adminStatsRoutes = require("./routes/adminStatsRoutes");
 const vehicleRoutes = require("./routes/vehicleRoutes");
 const bookingRoutes = require("./routes/bookingRoutes");
+const analyticsRoutes = require("./routes/analyticsRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
 const errorHandler = require("./middleware/errorHandler");
 
@@ -29,6 +30,7 @@ app.use("/api/admin/shop-owners", shopOwnerRoutes);
 app.use("/api/admin/stats", adminStatsRoutes);
 app.use("/api/admin/vehicles", vehicleRoutes);
 app.use("/api/bookings", bookingRoutes);
+app.use("/api/analytics", analyticsRoutes);
 
 app.use(errorHandler);
 

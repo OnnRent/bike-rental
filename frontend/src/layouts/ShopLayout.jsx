@@ -7,7 +7,7 @@ import "../styles/shop-layout.css";
 const NAV_ITEMS = [
   { path: "/shop/bookings", label: "Bookings", icon: "calendar" },
   { path: "/shop/fleet", label: "Fleet", icon: "twoWheeler" },
-  { path: "/shop/analytics", label: "Analytics", icon: "insights", locked: true },
+  { path: "/shop/analytics", label: "Analytics", icon: "insights" },
 ];
 
 export default function ShopLayout() {
