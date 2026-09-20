@@ -141,6 +141,70 @@ function BrandPanelOtp({ phone }) {
   );
 }
 
+function BrandPanelPassword({ phone }) {
+  return (
+    <div className="brand-panel brand-panel--otp">
+      <div className="brand-panel__glow-1" />
+      <div className="brand-panel__glow-2" />
+      <div className="brand-panel__content">
+        <div className="brand-top-strip">
+          <div className="logo-row">
+            <div className="logo-badge logo-badge--ghost">
+              <Icon name="shield" size={20} color="#FFFFFF" />
+            </div>
+            <div className="wordmark">ONNRENT</div>
+          </div>
+          <div className="live-pill">
+            <span className="live-dot" />
+            Live Tracking
+          </div>
+        </div>
+
+        <div
+          className="brand-graphic"
+          style={{
+            marginTop: 24,
+            marginBottom: 0,
+            backgroundImage: `url(${loginHero})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }}
+        >
+          <div className="brand-graphic__gradient" />
+          <div className="brand-graphic__overlay-row">
+            <div className="overlay-tag">
+              <Icon name="lock" size={13} color="#7FFC97" />
+              Welcome back, +91 {phone || "your number"}
+            </div>
+            <div className="overlay-badge">4.8 ★ Rated</div>
+          </div>
+        </div>
+
+        <div className="stat-row">
+          <div className="stat-card">
+            <div className="stat-label">Average Unlock</div>
+            <div className="stat-value">8 sec</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Keyless Pods</div>
+            <div className="stat-value">1,200+</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="progress-wrap">
+        <div className="progress-labels">
+          <span>Step 2 of 2</span>
+          <span>Enter Password</span>
+        </div>
+        <div className="progress-track">
+          <div className="progress-fill" style={{ right: "0%" }} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Login() {
   const navigate = useNavigate();
   const [step, setStep] = useState("phone");
@@ -151,6 +215,16 @@ export default function Login() {
   const [devOtp, setDevOtp] = useState(null);
   const [cooldown, setCooldown] = useState(0);
   const otpRefs = useRef([]);
+
+  // Password-based login (replaces the OTP step above, which is disabled —
+  // see SKIP_OTP_SCREEN — but kept in place rather than deleted).
+  const [password, setPassword] = useState("");
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [resetPassword1, setResetPassword1] = useState("");
+  const [resetPassword2, setResetPassword2] = useState("");
+  const [resetError, setResetError] = useState(null);
+  const [resetSubmitting, setResetSubmitting] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
 
   useEffect(() => {
     if (localStorage.getItem("accessToken")) {
@@ -221,6 +295,105 @@ export default function Login() {
     }
   }
 
+  // Phone step's "Continue" — replaces sendOtp() above as the active path.
+  // Looks up whether this phone already has a password: if so, the rider
+  // logs in with it; if not, they're onboarded straight through (no
+  // verification at this step, matching this app's current OTP-bypass
+  // posture) to Complete Profile, where a password gets set for next time.
+  async function handlePhoneContinue() {
+    if (!PHONE_REGEX.test(phone)) {
+      setError({ title: "Enter a valid mobile number", text: "It should be a 10-digit number starting with 6-9." });
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const { hasPassword } = await apiFetch("/auth/login/check", {
+        method: "POST",
+        body: JSON.stringify({ phone }),
+      });
+
+      if (hasPassword) {
+        setPassword("");
+        setStep("password");
+        return;
+      }
+
+      const res = await apiFetch("/auth/login/onboard", {
+        method: "POST",
+        body: JSON.stringify({ phone }),
+      });
+      localStorage.setItem("accessToken", res.accessToken);
+      localStorage.setItem("refreshToken", res.refreshToken);
+      navigate(getPostLoginPath(res.user));
+    } catch (err) {
+      setError({ title: "Couldn't continue", text: err.message });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handlePasswordLogin() {
+    if (!password) {
+      setError({ title: "Enter your password", text: "" });
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiFetch("/auth/login/password", {
+        method: "POST",
+        body: JSON.stringify({ phone, password }),
+      });
+      localStorage.setItem("accessToken", res.accessToken);
+      localStorage.setItem("refreshToken", res.refreshToken);
+      navigate(getPostLoginPath(res.user));
+    } catch (err) {
+      setError({ title: err.message, text: "" });
+      setPassword("");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function openForgotPassword() {
+    setResetPassword1("");
+    setResetPassword2("");
+    setResetError(null);
+    setResetDone(false);
+    setForgotOpen(true);
+  }
+  function closeForgotPassword() {
+    setForgotOpen(false);
+  }
+
+  // No auto-login after a reset — the rider re-enters the new password on
+  // the same "password" step to actually log in, matching the requested flow.
+  async function handleResetSubmit() {
+    if (resetPassword1.length < 6) {
+      setResetError("Password must be at least 6 characters.");
+      return;
+    }
+    if (resetPassword1 !== resetPassword2) {
+      setResetError("Passwords don't match.");
+      return;
+    }
+    setResetSubmitting(true);
+    setResetError(null);
+    try {
+      await apiFetch("/auth/login/reset-password", {
+        method: "POST",
+        body: JSON.stringify({ phone, newPassword: resetPassword1 }),
+      });
+      setResetDone(true);
+      setPassword("");
+    } catch (err) {
+      setResetError(err.message);
+    } finally {
+      setResetSubmitting(false);
+    }
+  }
+
   function handleOtpChange(index, value) {
     const digit = value.replace(/\D/g, "").slice(-1);
     const next = [...otpDigits];
@@ -241,7 +414,7 @@ export default function Login() {
   return (
     <div className="login-page">
       <div className="login-card">
-        {step === "phone" ? <BrandPanelPhone /> : <BrandPanelOtp phone={phone} />}
+        {step === "phone" ? <BrandPanelPhone /> : step === "password" ? <BrandPanelPassword phone={phone} /> : <BrandPanelOtp phone={phone} />}
 
         <div className="form-panel">
           {step === "phone" ? (
@@ -275,19 +448,19 @@ export default function Login() {
                     placeholder="98234 11092"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                    onKeyDown={(e) => e.key === "Enter" && sendOtp()}
+                    onKeyDown={(e) => e.key === "Enter" && handlePhoneContinue()}
                   />
                 </div>
               </div>
 
-              <button className="btn-primary" disabled={loading} onClick={sendOtp}>
-                {loading ? "Sending..." : "Continue"}
+              <button className="btn-primary" disabled={loading} onClick={handlePhoneContinue}>
+                {loading ? "Checking..." : "Continue"}
                 {!loading && <Icon name="arrowRight" size={14} color="#FFFFFF" />}
               </button>
 
               <div className="trust-row">
                 <span className="trust-item">
-                  <Icon name="shield" size={12} color="#0034A8" /> OTP Verified
+                  <Icon name="lock" size={12} color="#0034A8" /> Password Protected
                 </span>
                 <span className="trust-item">
                   <Icon name="lock" size={12} color="#0034A8" /> Data Encrypted
@@ -298,6 +471,68 @@ export default function Login() {
               </div>
 
               <p className="footer-text">By continuing, you agree to our Terms of Service and Privacy Policy</p>
+            </div>
+          ) : step === "password" ? (
+            <div className="form-inner">
+              <div className="otp-header-row">
+                <button className="back-btn" onClick={() => setStep("phone")} aria-label="Back">
+                  <Icon name="chevronLeft" size={14} />
+                </button>
+                <span className="otp-eyebrow">Enter Your Password</span>
+              </div>
+
+              <div>
+                <h2 className="form-title form-title--lg">Welcome back</h2>
+                <div className="otp-subtext-row">
+                  <span>Logging in as</span>
+                  <strong>+91 {phone}</strong>
+                  <button className="link-btn" onClick={() => setStep("phone")}>
+                    Edit
+                  </button>
+                </div>
+              </div>
+
+              {error && (
+                <div className="error-alert">
+                  <Icon name="alert" size={16} className="error-alert__icon" />
+                  <div>
+                    <div className="error-alert__title">{error.title}</div>
+                    {error.text && <div className="error-alert__text">{error.text}</div>}
+                  </div>
+                </div>
+              )}
+
+              {resetDone && (
+                <div className="dev-otp-hint">Password reset — enter your new password below to log in.</div>
+              )}
+
+              <div className="field-group">
+                <label className="field-label" htmlFor="password">
+                  Password
+                </label>
+                <input
+                  id="password"
+                  className="phone-input-row__input"
+                  style={{ width: "100%" }}
+                  type="password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handlePasswordLogin()}
+                  autoFocus
+                />
+              </div>
+
+              <button className="btn-primary" disabled={loading} onClick={handlePasswordLogin}>
+                {loading ? "Logging in..." : "Log In"}
+                {!loading && <Icon name="arrowRight" size={14} color="#FFFFFF" />}
+              </button>
+
+              <div className="resend-row">
+                <button className="link-btn" onClick={openForgotPassword}>
+                  Forgot password?
+                </button>
+              </div>
             </div>
           ) : (
             <div className="form-inner">
@@ -368,6 +603,86 @@ export default function Login() {
           )}
         </div>
       </div>
+
+      {forgotOpen && (
+        <div className="login-page" style={{ position: "fixed", inset: 0, background: "rgba(20,27,43,0.55)", zIndex: 50 }} onClick={closeForgotPassword}>
+          <div
+            className="login-card"
+            style={{ gridTemplateColumns: "1fr", maxWidth: 420, margin: "auto" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="form-panel">
+              <div className="form-inner">
+                <div className="otp-header-row">
+                  <span className="otp-eyebrow">Reset Password</span>
+                  <button className="back-btn" onClick={closeForgotPassword} aria-label="Close">
+                    <Icon name="close" size={14} />
+                  </button>
+                </div>
+
+                <div>
+                  <h2 className="form-title form-title--lg">Set a new password</h2>
+                  <p className="form-desc">For +91 {phone}</p>
+                </div>
+
+                {resetError && (
+                  <div className="error-alert">
+                    <Icon name="alert" size={16} className="error-alert__icon" />
+                    <div className="error-alert__title">{resetError}</div>
+                  </div>
+                )}
+
+                {resetDone ? (
+                  <>
+                    <div className="dev-otp-hint">Password reset successfully.</div>
+                    <button className="btn-primary" onClick={closeForgotPassword}>
+                      Back to Log In
+                      <Icon name="arrowRight" size={14} color="#FFFFFF" />
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <div className="field-group">
+                      <label className="field-label" htmlFor="newPassword">
+                        New Password
+                      </label>
+                      <input
+                        id="newPassword"
+                        className="phone-input-row__input"
+                        style={{ width: "100%" }}
+                        type="password"
+                        placeholder="Min 6 characters"
+                        value={resetPassword1}
+                        onChange={(e) => setResetPassword1(e.target.value)}
+                      />
+                    </div>
+                    <div className="field-group">
+                      <label className="field-label" htmlFor="confirmNewPassword">
+                        Re-enter New Password
+                      </label>
+                      <input
+                        id="confirmNewPassword"
+                        className="phone-input-row__input"
+                        style={{ width: "100%" }}
+                        type="password"
+                        placeholder="Re-enter password"
+                        value={resetPassword2}
+                        onChange={(e) => setResetPassword2(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && handleResetSubmit()}
+                      />
+                    </div>
+
+                    <button className="btn-primary" disabled={resetSubmitting} onClick={handleResetSubmit}>
+                      {resetSubmitting ? "Saving..." : "Reset Password"}
+                      {!resetSubmitting && <Icon name="arrowRight" size={14} color="#FFFFFF" />}
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -6,11 +6,14 @@ import loginHero from "../assets/login.svg";
 import "../styles/complete-profile.css";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_PASSWORD_LENGTH = 6;
 
 export default function CompleteProfile() {
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   // DigiLocker verification isn't wired up yet — default to the option that
   // actually works, and the DigiLocker button itself is locked below.
   const [method, setMethod] = useState("shop");
@@ -41,6 +44,14 @@ export default function CompleteProfile() {
       setError("Enter a valid email address to continue.");
       return;
     }
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError("Passwords don't match.");
+      return;
+    }
     if (!method) {
       setError("Select a way to verify your driving license to continue.");
       return;
@@ -54,6 +65,7 @@ export default function CompleteProfile() {
         body: JSON.stringify({
           name: name.trim(),
           email: email.trim() || undefined,
+          password,
           // dlVerified is intentionally not set here — real DL verification
           // (DigiLocker / physical-at-shop) isn't wired up yet, handled later.
         }),
@@ -197,6 +209,43 @@ export default function CompleteProfile() {
                       placeholder="e.g. rohan@gmail.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="pf-field">
+                  <div className="pf-field__label-row">
+                    <span className="pf-field__label">Password</span>
+                    <span className="pf-field__hint">Min {MIN_PASSWORD_LENGTH} characters</span>
+                  </div>
+                  <div className="pf-input-wrap">
+                    <span className="pf-input-wrap__icon">
+                      <Icon name="lock" size={14} />
+                    </span>
+                    <input
+                      className="pf-input"
+                      type="password"
+                      placeholder="Create a password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="pf-field">
+                  <div className="pf-field__label-row">
+                    <span className="pf-field__label">Confirm Password</span>
+                  </div>
+                  <div className="pf-input-wrap">
+                    <span className="pf-input-wrap__icon">
+                      <Icon name="lock" size={14} />
+                    </span>
+                    <input
+                      className="pf-input"
+                      type="password"
+                      placeholder="Re-enter your password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
                     />
                   </div>
                 </div>

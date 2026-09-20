@@ -1,3 +1,4 @@
+const bcrypt = require("bcryptjs");
 const redis = require("../config/redis");
 const User = require("../models/User");
 const { signAccessToken, signRefreshToken } = require("../utils/jwt");
@@ -14,6 +15,8 @@ const {
 } = require("../utils/otp");
 
 const PHONE_REGEX = /^[6-9]\d{9}$/;
+const BCRYPT_ROUNDS = 10;
+const MIN_PASSWORD_LENGTH = 6;
 
 function otpKey(phone) {
   return `otp:${phone}`;
@@ -125,4 +128,94 @@ async function verifyOtp(req, res, next) {
   }
 }
 
-module.exports = { requestOtp, verifyOtp };
+// Step 1 of the password-based login flow: look up whether this phone
+// already has a password set, without creating anything or issuing tokens.
+async function loginCheck(req, res, next) {
+  try {
+    const { phone } = req.body;
+    if (!PHONE_REGEX.test(phone || "")) {
+      return res.status(422).json({ code: "INVALID_PHONE", message: "Enter a valid 10-digit mobile number" });
+    }
+    const user = await User.findOne({ phone }).select("+password");
+    res.json({ hasPassword: Boolean(user?.password) });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// No password on file yet — this phone is either brand new or still
+// mid-onboarding. Finds-or-creates the account and issues a session so the
+// rider can reach Complete Profile and set a password there. Nothing is
+// verified at this step (matches the current OTP-bypass posture elsewhere in
+// this app); real verification happens via password from here on, once one
+// is set.
+async function loginOnboard(req, res, next) {
+  try {
+    const { phone } = req.body;
+    if (!PHONE_REGEX.test(phone || "")) {
+      return res.status(422).json({ code: "INVALID_PHONE", message: "Enter a valid 10-digit mobile number" });
+    }
+    const existing = await User.findOne({ phone }).select("+password");
+    if (existing?.password) {
+      return res.status(409).json({ code: "PASSWORD_SET", message: "This account already has a password — log in with it instead." });
+    }
+
+    const user = existing || (await User.create({ phone }));
+    const accessToken = signAccessToken({ sub: user._id.toString(), role: user.role, phone: user.phone });
+    const refreshToken = signRefreshToken({ sub: user._id.toString() });
+    res.json({ user, accessToken, refreshToken });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Step 2 when a password IS on file — the actual credential check.
+async function loginWithPassword(req, res, next) {
+  try {
+    const { phone, password } = req.body;
+    if (!PHONE_REGEX.test(phone || "") || !password) {
+      return res.status(422).json({ code: "INVALID_INPUT", message: "phone and password are required" });
+    }
+
+    const user = await User.findOne({ phone }).select("+password");
+    const matches = user?.password ? await bcrypt.compare(password, user.password) : false;
+    if (!matches) {
+      return res.status(401).json({ code: "INVALID_CREDENTIALS", message: "Incorrect phone number or password" });
+    }
+
+    const accessToken = signAccessToken({ sub: user._id.toString(), role: user.role, phone: user.phone });
+    const refreshToken = signRefreshToken({ sub: user._id.toString() });
+    res.json({ user, accessToken, refreshToken });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Forgot-password reset. No verification gate in front of this yet (matches
+// this app's current dev-stage posture, where phone ownership isn't verified
+// anywhere else either) — tighten this behind a real OTP check before this
+// app handles real accounts in production.
+async function resetPassword(req, res, next) {
+  try {
+    const { phone, newPassword } = req.body;
+    if (!PHONE_REGEX.test(phone || "")) {
+      return res.status(422).json({ code: "INVALID_PHONE", message: "Enter a valid 10-digit mobile number" });
+    }
+    if (!newPassword || newPassword.length < MIN_PASSWORD_LENGTH) {
+      return res.status(422).json({ code: "WEAK_PASSWORD", message: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` });
+    }
+
+    const user = await User.findOne({ phone });
+    if (!user) {
+      return res.status(404).json({ code: "NOT_FOUND", message: "No account found for this phone number" });
+    }
+
+    user.password = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+    await user.save();
+    res.json({ message: "Password reset — log in with your new password" });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { requestOtp, verifyOtp, loginCheck, loginOnboard, loginWithPassword, resetPassword };
