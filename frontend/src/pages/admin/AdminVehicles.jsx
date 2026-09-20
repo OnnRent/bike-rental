@@ -336,7 +336,11 @@ export default function AdminVehicles() {
                       <td data-label="Model & Brand">
                         <div className="vh-model-cell">
                           <div className="vh-thumb">
-                            <Icon name={v.category === "E-Bike" ? "bolt" : "twoWheeler"} size={22} color="#3f58b2" />
+                            {v.images?.[0] ? (
+                              <img src={v.images[0]} alt={v.name} className="vh-thumb__img" />
+                            ) : (
+                              <Icon name={v.category === "E-Bike" ? "bolt" : "twoWheeler"} size={22} color="#3f58b2" />
+                            )}
                           </div>
                           <div>
                             <div className="vh-model-name">
@@ -446,7 +450,11 @@ export default function AdminVehicles() {
                     <span className="vh-card__year">MY {v.year}</span>
                   </div>
                   <div className="vh-card__thumb">
-                    <Icon name={v.category === "E-Bike" ? "bolt" : "twoWheeler"} size={48} color="#3f58b2" />
+                    {v.images?.[0] ? (
+                      <img src={v.images[0]} alt={v.name} className="vh-card__thumb-img" />
+                    ) : (
+                      <Icon name={v.category === "E-Bike" ? "bolt" : "twoWheeler"} size={48} color="#3f58b2" />
+                    )}
                   </div>
                   <div className="vh-card__brand">{v.brand}</div>
                   <h3 className="vh-card__name">{v.name}</h3>

@@ -160,7 +160,11 @@ export default function ShopFleetSelectVehicle() {
                 </div>
 
                 <div className="fa-card__thumb">
-                  <Icon name={isEv ? "bolt" : "twoWheeler"} size={56} color="#3f58b2" />
+                  {v.images?.[0] ? (
+                    <img src={v.images[0]} alt={v.modelName} className="fa-card__thumb-img" />
+                  ) : (
+                    <Icon name={isEv ? "bolt" : "twoWheeler"} size={56} color="#3f58b2" />
+                  )}
                   <div className="fa-card__thumb-label">{v.transmission}</div>
                 </div>
 

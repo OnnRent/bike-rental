@@ -224,7 +224,11 @@ export default function SearchResults() {
               return (
                 <article className={isAvailable ? "sr-card" : "sr-card sr-card--soldout"} key={key} onClick={() => openVehicle(v)}>
                   <div className="sr-card__media">
-                    <Icon name="twoWheeler" size={40} color="#869efd" />
+                    {v.images?.[0] ? (
+                      <img src={v.images[0]} alt={v.name} className="sr-card__media-img" />
+                    ) : (
+                      <Icon name="twoWheeler" size={40} color="#869efd" />
+                    )}
                     {!isAvailable && (
                       <div className="sr-card__soldout-overlay">
                         <span className="sr-card__soldout-stamp">Out of Stock</span>

@@ -44,6 +44,7 @@ export default function VehicleDetails() {
   const [loading, setLoading] = useState(!vehicle);
   const [error, setError] = useState(null);
   const [isFav, setIsFav] = useState(false);
+  const [selectedImage, setSelectedImage] = useState(0);
   const [bookingError, setBookingError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -183,8 +184,30 @@ export default function VehicleDetails() {
                   >
                     <Icon name="heart" size={18} />
                   </button>
-                  <Icon name="twoWheeler" size={72} color="#869efd" />
+                  {vehicle.images?.filter(Boolean)[selectedImage] ? (
+                    <img
+                      src={vehicle.images.filter(Boolean)[selectedImage]}
+                      alt={vehicle.name}
+                      className="vd-hero__img"
+                    />
+                  ) : (
+                    <Icon name="twoWheeler" size={72} color="#869efd" />
+                  )}
                 </div>
+                {vehicle.images?.filter(Boolean).length > 1 && (
+                  <div className="vd-thumb-row">
+                    {vehicle.images.filter(Boolean).map((img, i) => (
+                      <button
+                        key={img}
+                        type="button"
+                        className={i === selectedImage ? "vd-thumb vd-thumb--active" : "vd-thumb"}
+                        onClick={() => setSelectedImage(i)}
+                      >
+                        <img src={img} alt={`${vehicle.name} ${i + 1}`} />
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="vd-card">

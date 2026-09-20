@@ -232,7 +232,11 @@ export default function ShopFleet() {
                       <td data-label="Model & Brand">
                         <div className="sf-model-cell">
                           <div className="sf-thumb">
-                            <Icon name={v.category === "E-Bike" ? "bolt" : "twoWheeler"} size={20} color="#3f58b2" />
+                            {v.images?.[0] ? (
+                              <img src={v.images[0]} alt={v.name} className="sf-thumb__img" />
+                            ) : (
+                              <Icon name={v.category === "E-Bike" ? "bolt" : "twoWheeler"} size={20} color="#3f58b2" />
+                            )}
                           </div>
                           <div>
                             <div className="sf-model-name">{v.name}</div>
@@ -322,7 +326,11 @@ export default function ShopFleet() {
                     <span className="sf-card__year">MY {v.year}</span>
                   </div>
                   <div className="sf-card__thumb">
-                    <Icon name={v.category === "E-Bike" ? "bolt" : "twoWheeler"} size={44} color="#3f58b2" />
+                    {v.images?.[0] ? (
+                      <img src={v.images[0]} alt={v.name} className="sf-card__thumb-img" />
+                    ) : (
+                      <Icon name={v.category === "E-Bike" ? "bolt" : "twoWheeler"} size={44} color="#3f58b2" />
+                    )}
                   </div>
                   <div className="sf-card__brand">{v.brand}</div>
                   <h3 className="sf-card__name">{v.name}</h3>
