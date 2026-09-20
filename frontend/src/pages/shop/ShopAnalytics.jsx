@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { apiFetch } from "../../services/api";
 import { Icon } from "../../components/Icon";
 import { getPageList } from "../../utils/pagination";
@@ -12,8 +13,14 @@ const RANGE_PRESETS = [
   { label: "Last 90 Days", days: 90 },
 ];
 const DOW_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const SLOT_LABELS = ["00-04", "04-08", "08-12", "12-16", "16-20", "20-24"];
 const PAGE_SIZE = 8;
+const CLASSIFICATION_LABEL = { high_idle: "High Idle", near_capacity: "Near Capacity", healthy: "Healthy" };
+const IDLE_FILTERS = [
+  { key: "all", label: "All" },
+  { key: "high_idle", label: "High Idle" },
+  { key: "near_capacity", label: "Near Capacity" },
+  { key: "healthy", label: "Healthy" },
+];
 
 function toDateInput(d) {
   return d.toISOString().slice(0, 10);
@@ -24,6 +31,12 @@ function formatMoney(n) {
 function formatDateShort(iso) {
   if (!iso) return "—";
   return new Date(iso).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+}
+function slotLabel(slotIdx, slotHours) {
+  const startH = slotIdx * slotHours;
+  const endH = startH + slotHours;
+  const pad = (h) => String(h % 24).padStart(2, "0");
+  return `${pad(startH)}-${pad(endH)}`;
 }
 
 export default function ShopAnalytics() {
@@ -112,7 +125,6 @@ export default function ShopAnalytics() {
 
   const { revenue, fleet, customers } = data;
   const maxTrend = Math.max(1, ...revenue.trend.map((t) => t.amount));
-  const maxHeat = Math.max(1, ...fleet.heatmap.flat());
 
   return (
     <div className="an-page">
@@ -150,7 +162,7 @@ export default function ShopAnalytics() {
       </div>
 
       {tab === "Revenue" && <RevenueTab revenue={revenue} maxTrend={maxTrend} />}
-      {tab === "Fleet" && <FleetTab fleet={fleet} maxHeat={maxHeat} />}
+      {tab === "Fleet" && <FleetTab fleet={fleet} />}
       {tab === "Customers" && (
         <CustomersTab
           customers={customers}
@@ -189,12 +201,25 @@ function StatCard({ icon, iconVariant, label, value, sub, trend }) {
 }
 
 function RevenueTab({ revenue, maxTrend }) {
+  const channel = revenue.bookingsByChannel;
   return (
     <div className="an-section">
       <div className="an-stats-grid">
-        <StatCard icon="cash" label="Gross Revenue" value={formatMoney(revenue.grossRevenue)} trend={revenue.revenueTrendPercent} sub={`${revenue.bookingsCount} paid bookings`} />
+        <StatCard
+          icon="cash"
+          label="Gross Revenue"
+          value={formatMoney(revenue.grossRevenue)}
+          trend={revenue.revenueTrendPercent}
+          sub={`${revenue.bookingsCount} paid bookings vs prior period`}
+        />
         <StatCard icon="gauge" iconVariant="secondary" label="Revenue / Bike / Day" value={formatMoney(revenue.revPAB)} sub="RevPAB across active fleet" />
-        <StatCard icon="receiptLong" iconVariant="tertiary" label="Avg. Booking Value" value={formatMoney(revenue.avgBookingValue)} sub="Per completed order" />
+        <StatCard
+          icon="receiptLong"
+          iconVariant="tertiary"
+          label="Avg. Booking Value"
+          value={formatMoney(revenue.avgBookingValue)}
+          sub={`${revenue.avgRentalDurationDays}d avg duration · ${formatMoney(revenue.avgDailyRateRealized)}/day`}
+        />
         <StatCard icon="calculate" iconVariant="secondary" label="Ancillary Revenue" value={formatMoney(revenue.ancillaryRevenue)} sub="Late fees, damage & extras" />
       </div>
 
@@ -203,7 +228,7 @@ function RevenueTab({ revenue, maxTrend }) {
           <div className="an-card__head">
             <div>
               <h3>Revenue Trend</h3>
-              <p>Daily gross revenue across the selected window</p>
+              <p>Gross revenue across the selected window</p>
             </div>
           </div>
           {revenue.trend.length === 0 ? (
@@ -211,7 +236,7 @@ function RevenueTab({ revenue, maxTrend }) {
           ) : (
             <div className="an-bar-chart">
               {revenue.trend.map((t) => (
-                <div className="an-bar-chart__col" key={t.date} title={`${t.date}: ${formatMoney(t.amount)}`}>
+                <div className="an-bar-chart__col" key={t.label} title={`${t.label}: ${formatMoney(t.amount)}`}>
                   <div className="an-bar-chart__bar" style={{ height: `${Math.max(4, (t.amount / maxTrend) * 100)}%` }} />
                 </div>
               ))}
@@ -222,22 +247,32 @@ function RevenueTab({ revenue, maxTrend }) {
         <div className="an-card">
           <div className="an-card__head">
             <div>
-              <h3>Escrow &amp; Deposits</h3>
-              <p>Live snapshot, not window-bound</p>
+              <h3>Bookings by Channel</h3>
+              <p>Online marketplace vs shop walk-in desk</p>
             </div>
           </div>
-          <div className="an-list">
+          <div className="an-channel-bar">
+            <div className="an-channel-bar__online" style={{ width: `${channel.online.percent}%` }} />
+            <div className="an-channel-bar__walkin" style={{ width: `${channel.walkIn.percent}%` }} />
+          </div>
+          <div className="an-list" style={{ marginTop: 14 }}>
             <div className="an-list__row">
-              <span className="an-list__label"><Icon name="lock" size={16} />Deposits Collected</span>
-              <span className="an-list__value">{formatMoney(revenue.deposits.collected)}</span>
+              <span className="an-list__label">
+                <span className="an-dot an-dot--primary" />
+                Online Marketplace
+              </span>
+              <span className="an-list__value">
+                {channel.online.percent}% · {channel.online.count} bookings · {formatMoney(channel.online.revenue)}
+              </span>
             </div>
             <div className="an-list__row">
-              <span className="an-list__label"><Icon name="checkCircle" size={16} />Refunds Released</span>
-              <span className="an-list__value an-list__value--good">{formatMoney(revenue.deposits.refunded)}</span>
-            </div>
-            <div className="an-list__row">
-              <span className="an-list__label"><Icon name="clock" size={16} />Currently Held (Active Rentals)</span>
-              <span className="an-list__value">{formatMoney(revenue.deposits.held)}</span>
+              <span className="an-list__label">
+                <span className="an-dot an-dot--secondary" />
+                Walk-in Counter Desk
+              </span>
+              <span className="an-list__value">
+                {channel.walkIn.percent}% · {channel.walkIn.count} bookings · {formatMoney(channel.walkIn.revenue)}
+              </span>
             </div>
           </div>
         </div>
@@ -248,7 +283,7 @@ function RevenueTab({ revenue, maxTrend }) {
           <div className="an-card__head">
             <div>
               <h3>Revenue by Vehicle Category</h3>
-              <p>Comparative contribution per two-wheeler type</p>
+              <p>Contribution &amp; fleet utilization benchmark</p>
             </div>
           </div>
           {revenue.byCategory.length === 0 ? (
@@ -260,8 +295,13 @@ function RevenueTab({ revenue, maxTrend }) {
                 return (
                   <div className="an-bars-list__row" key={c.category}>
                     <div className="an-bars-list__top">
-                      <span>{c.category}</span>
-                      <span className="an-bars-list__value">{formatMoney(c.revenue)} · {c.bookings} bookings</span>
+                      <span>
+                        {c.category}
+                        <span className="an-bars-list__util">{c.utilizationPercent}% util.</span>
+                      </span>
+                      <span className="an-bars-list__value">
+                        {formatMoney(c.revenue)} · {c.bookings} bookings
+                      </span>
                     </div>
                     <div className="an-bars-list__track">
                       <div className="an-bars-list__fill" style={{ width: `${Math.max(4, (c.revenue / max) * 100)}%` }} />
@@ -288,7 +328,86 @@ function RevenueTab({ revenue, maxTrend }) {
                 <div className="an-pill" key={c.key}>
                   <span className="an-pill__amount">{formatMoney(c.amount)}</span>
                   <span className="an-pill__label">{c.label}</span>
-                  <span className="an-pill__count">{c.count} charge{c.count === 1 ? "" : "s"}</span>
+                  <span className="an-pill__count">
+                    {c.count} charge{c.count === 1 ? "" : "s"} · {c.percentOfAncillary}%
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="an-grid-2">
+        <div className="an-card">
+          <div className="an-card__head">
+            <div>
+              <h3>Escrow &amp; Deposits</h3>
+              <p>Live snapshot, not window-bound</p>
+            </div>
+          </div>
+          <div className="an-list">
+            <div className="an-list__row">
+              <span className="an-list__label">
+                <Icon name="lock" size={16} />
+                Deposits Collected
+              </span>
+              <span className="an-list__value">{formatMoney(revenue.deposits.collected)}</span>
+            </div>
+            <div className="an-list__row">
+              <span className="an-list__label">
+                <Icon name="checkCircle" size={16} />
+                Refunds Released
+              </span>
+              <span className="an-list__value an-list__value--good">{formatMoney(revenue.deposits.refunded)}</span>
+            </div>
+            <div className="an-list__row">
+              <span className="an-list__label">
+                <Icon name="alert" size={16} />
+                Damage / Fines Deducted
+              </span>
+              <span className="an-list__value an-list__value--bad">{formatMoney(revenue.deposits.deducted)}</span>
+            </div>
+            <div className="an-list__row">
+              <span className="an-list__label">
+                <Icon name="clock" size={16} />
+                Currently Held (Active Rentals)
+              </span>
+              <span className="an-list__value">{formatMoney(revenue.deposits.held)}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="an-card">
+          <div className="an-card__head">
+            <div>
+              <h3>Revenue by Vehicle</h3>
+              <p>Top earners this window</p>
+            </div>
+          </div>
+          {revenue.byVehicle.length === 0 ? (
+            <div className="an-empty">No vehicle has earned revenue in this window yet.</div>
+          ) : (
+            <div className="an-idle-table">
+              {revenue.byVehicle.slice(0, 6).map((v) => (
+                <div className="an-idle-row" key={v.vehicleId}>
+                  <div className="an-idle-row__name">
+                    <Icon name="twoWheeler" size={16} />
+                    <div>
+                      <span>{v.name}</span>
+                      <span className="an-idle-row__sub">
+                        {v.category} · {formatMoney(v.dailyRate)}/day
+                      </span>
+                    </div>
+                  </div>
+                  <div className="an-idle-row__stat">
+                    <span>{v.bookingsCount}</span>
+                    <span className="an-idle-row__sub">bookings</span>
+                  </div>
+                  <div className="an-idle-row__stat">
+                    <span>{formatMoney(v.revenue)}</span>
+                    <span className="an-idle-row__sub">earned</span>
+                  </div>
                 </div>
               ))}
             </div>
@@ -299,89 +418,50 @@ function RevenueTab({ revenue, maxTrend }) {
   );
 }
 
-function FleetTab({ fleet, maxHeat }) {
+function FleetTab({ fleet }) {
   const bandStyle = (pct) => Math.min(100, Math.max(0, pct));
+  const [idleFilter, setIdleFilter] = useState("all");
+  const filteredIdle = fleet.idleUnits.filter((u) => idleFilter === "all" || u.classification === idleFilter);
+
   return (
     <div className="an-section">
       <div className="an-stats-grid">
+        <StatCard
+          icon="gauge"
+          iconVariant="secondary"
+          label="Overall Fleet Rate"
+          value={`${fleet.utilizationPercent}%`}
+          sub={`${fleet.bookedUnitDays} / ${fleet.capacityUnitDays} unit-days`}
+        />
         <StatCard icon="twoWheeler" label="Fleet Size" value={fleet.totalUnits} sub="Active units listed" />
-        <StatCard icon="gauge" iconVariant="secondary" label="Utilization" value={`${fleet.utilizationPercent}%`} sub={`${fleet.bookedUnitDays} booked unit-days`} />
         <StatCard icon="calendar" iconVariant="tertiary" label="Avg. Rental Duration" value={`${fleet.avgRentalDurationDays}d`} sub="Per booking" />
-        <StatCard icon="ban" iconVariant="error" label="High-Idle Units" value={fleet.idleUnits.length} sub=">30% idle in window" />
-      </div>
-
-      <div className="an-card">
-        <div className="an-card__head">
-          <div>
-            <h3>Fleet Utilization Gauge</h3>
-            <p>Current: {fleet.utilizationPercent}% (Slack &lt;40% · Optimal 40-75% · Peak &gt;75%)</p>
-          </div>
-        </div>
-        <div className="an-gauge">
-          <div className="an-gauge__band an-gauge__band--slack" style={{ width: "40%" }} />
-          <div className="an-gauge__band an-gauge__band--optimal" style={{ width: "35%" }} />
-          <div className="an-gauge__band an-gauge__band--peak" style={{ width: "25%" }} />
-          <div className="an-gauge__marker" style={{ left: `${bandStyle(fleet.utilizationPercent)}%` }} />
-        </div>
-      </div>
-
-      <div className="an-card">
-        <div className="an-card__head">
-          <div>
-            <h3>Pickup Volume Heatmap</h3>
-            <p>Day-of-week × time-slot — count of pickups in this window</p>
-          </div>
-        </div>
-        <div className="an-heatmap">
-          <div className="an-heatmap__row an-heatmap__row--head">
-            <div className="an-heatmap__daylabel" />
-            {SLOT_LABELS.map((s) => (
-              <div className="an-heatmap__slothead" key={s}>{s}</div>
-            ))}
-          </div>
-          {DOW_LABELS.map((day, dowIdx) => (
-            <div className="an-heatmap__row" key={day}>
-              <div className="an-heatmap__daylabel">{day}</div>
-              {fleet.heatmap[dowIdx].map((count, slotIdx) => {
-                const intensity = count / maxHeat;
-                return (
-                  <div
-                    key={slotIdx}
-                    className="an-heatmap__cell"
-                    title={`${day} ${SLOT_LABELS[slotIdx]}: ${count} pickups`}
-                    style={{ background: `rgba(26, 75, 209, ${0.08 + intensity * 0.75})`, color: intensity > 0.55 ? "#fff" : "#141b2b" }}
-                  >
-                    {count}
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-        </div>
+        <StatCard
+          icon="ban"
+          iconVariant="error"
+          label="High-Idle Units"
+          value={fleet.idleSummary.highIdleCount}
+          sub={`${fleet.idleSummary.cumulativeIdleDaysHigh}d cumulative idle`}
+        />
       </div>
 
       <div className="an-grid-2">
         <div className="an-card">
           <div className="an-card__head">
             <div>
-              <h3>Utilization by Category</h3>
+              <h3>Fleet Utilization Gauge</h3>
+              <p>Current: {fleet.utilizationPercent}% (Slack &lt;40% · Optimal 40-75% · Surge &gt;75%)</p>
             </div>
           </div>
-          {fleet.utilizationByCategory.length === 0 ? (
-            <div className="an-empty">No fleet listed yet.</div>
-          ) : (
-            <div className="an-bars-list">
-              {fleet.utilizationByCategory.map((c) => (
-                <div className="an-bars-list__row" key={c.category}>
-                  <div className="an-bars-list__top">
-                    <span>{c.category}</span>
-                    <span className="an-bars-list__value">{c.utilizationPercent}% · {c.units} units</span>
-                  </div>
-                  <div className="an-bars-list__track">
-                    <div className="an-bars-list__fill" style={{ width: `${Math.max(4, c.utilizationPercent)}%` }} />
-                  </div>
-                </div>
-              ))}
+          <div className="an-gauge">
+            <div className="an-gauge__band an-gauge__band--slack" style={{ width: "40%" }} />
+            <div className="an-gauge__band an-gauge__band--optimal" style={{ width: "35%" }} />
+            <div className="an-gauge__band an-gauge__band--peak" style={{ width: "25%" }} />
+            <div className="an-gauge__marker" style={{ left: `${bandStyle(fleet.utilizationPercent)}%` }} />
+          </div>
+          {fleet.utilizationPercent > 75 && (
+            <div className="an-callout an-callout--warn">
+              <Icon name="alert" size={16} />
+              <span>Surge zone — consider adding fleet before demand outpaces available units.</span>
             </div>
           )}
         </div>
@@ -389,36 +469,155 @@ function FleetTab({ fleet, maxHeat }) {
         <div className="an-card">
           <div className="an-card__head">
             <div>
-              <h3>High-Idle Units</h3>
-              <p>Units idle &gt;30% of the window</p>
+              <h3>Rental Duration Mix</h3>
+              <p>Hourly vs daily vs weekly+ trips</p>
             </div>
           </div>
-          {fleet.idleUnits.length === 0 ? (
-            <div className="an-empty">No units are significantly idle right now.</div>
-          ) : (
-            <div className="an-idle-table">
-              {fleet.idleUnits.map((u) => (
-                <div className="an-idle-row" key={u.vehicleId}>
-                  <div className="an-idle-row__name">
-                    <Icon name="twoWheeler" size={16} />
-                    <div>
-                      <span>{u.name}</span>
-                      <span className="an-idle-row__sub">{u.category} · {u.quantity} unit{u.quantity === 1 ? "" : "s"}</span>
-                    </div>
-                  </div>
-                  <div className="an-idle-row__stat">
-                    <span className="an-idle-row__pct">{u.idlePercent}%</span>
-                    <span className="an-idle-row__sub">{u.idleDays}d idle</span>
-                  </div>
-                  <div className="an-idle-row__stat">
-                    <span>{formatMoney(u.earnings)}</span>
-                    <span className="an-idle-row__sub">earned</span>
-                  </div>
+          <div className="an-duration-bar">
+            {fleet.durationMix.map((d, i) => (
+              <div
+                key={d.key}
+                className={`an-duration-bar__seg an-duration-bar__seg--${i}`}
+                style={{ width: `${Math.max(d.percent, d.percent > 0 ? 2 : 0)}%` }}
+                title={`${d.label}: ${d.percent}%`}
+              />
+            ))}
+          </div>
+          <div className="an-duration-legend">
+            {fleet.durationMix.map((d, i) => (
+              <div className="an-duration-legend__item" key={d.key}>
+                <span className={`an-dot an-dot--seg${i}`} />
+                <span>
+                  {d.label} ({d.percent}%)
+                </span>
+                <span className="an-duration-legend__avg">avg {d.avgDays}d</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="an-card">
+        <div className="an-card__head">
+          <div>
+            <h3>Occupancy Heatmap</h3>
+            <p>Day-of-week × time-slot — real % of fleet in use</p>
+          </div>
+        </div>
+        <div className="an-heatmap">
+          <div className="an-heatmap__row an-heatmap__row--head">
+            <div className="an-heatmap__daylabel" />
+            {fleet.heatmap[0].map((_, slotIdx) => (
+              <div className="an-heatmap__slothead" key={slotIdx}>
+                {slotLabel(slotIdx, fleet.heatmapSlotHours)}
+              </div>
+            ))}
+          </div>
+          {DOW_LABELS.map((day, dowIdx) => (
+            <div className="an-heatmap__row" key={day}>
+              <div className="an-heatmap__daylabel">{day}</div>
+              {fleet.heatmap[dowIdx].map((pct, slotIdx) => (
+                <div
+                  key={slotIdx}
+                  className="an-heatmap__cell"
+                  title={`${day} ${slotLabel(slotIdx, fleet.heatmapSlotHours)}: ${pct}% occupied`}
+                  style={{ background: `rgba(26, 75, 209, ${0.08 + (pct / 100) * 0.75})`, color: pct > 55 ? "#fff" : "#141b2b" }}
+                >
+                  {pct}%
                 </div>
               ))}
             </div>
-          )}
+          ))}
         </div>
+      </div>
+
+      <div className="an-card">
+        <div className="an-card__head">
+          <div>
+            <h3>Utilization by Category</h3>
+          </div>
+        </div>
+        {fleet.utilizationByCategory.length === 0 ? (
+          <div className="an-empty">No fleet listed yet.</div>
+        ) : (
+          <div className="an-bars-list">
+            {fleet.utilizationByCategory.map((c) => (
+              <div className="an-bars-list__row" key={c.category}>
+                <div className="an-bars-list__top">
+                  <span>
+                    {c.category}
+                    <span className={c.status === "buy_more" ? "an-badge an-badge--warn" : "an-badge an-badge--good"}>
+                      {c.status === "buy_more" ? "Buy More" : "Optimal"}
+                    </span>
+                  </span>
+                  <span className="an-bars-list__value">
+                    {c.utilizationPercent}% · {c.units} units
+                  </span>
+                </div>
+                <div className="an-bars-list__track">
+                  <div className="an-bars-list__fill" style={{ width: `${Math.max(4, c.utilizationPercent)}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="an-card">
+        <div className="an-card__head">
+          <div>
+            <h3>Fleet Idle Audit</h3>
+            <p>Every listed vehicle, classified by idle time this window</p>
+          </div>
+          <Link to="/shop/fleet" className="an-manage-link">
+            Manage Fleet
+            <Icon name="chevronRight" size={14} />
+          </Link>
+        </div>
+        <div className="an-filter-row">
+          {IDLE_FILTERS.map((f) => (
+            <button
+              key={f.key}
+              className={idleFilter === f.key ? "an-filter-btn an-filter-btn--active" : "an-filter-btn"}
+              onClick={() => setIdleFilter(f.key)}
+            >
+              {f.label} ({f.key === "all" ? fleet.idleUnits.length : fleet.idleUnits.filter((u) => u.classification === f.key).length})
+            </button>
+          ))}
+        </div>
+        {filteredIdle.length === 0 ? (
+          <div className="an-empty">No vehicles in this bucket.</div>
+        ) : (
+          <div className="an-idle-table">
+            {filteredIdle.map((u) => (
+              <div className="an-idle-row" key={u.vehicleId}>
+                <div className="an-idle-row__name">
+                  <Icon name="twoWheeler" size={16} />
+                  <div>
+                    <span>{u.name}</span>
+                    <span className="an-idle-row__sub">
+                      {u.category} · {u.quantity} unit{u.quantity === 1 ? "" : "s"} · {formatMoney(u.dailyRate)}/day
+                    </span>
+                  </div>
+                </div>
+                <div className="an-idle-row__stat">
+                  <span
+                    className={
+                      u.classification === "high_idle" ? "an-badge an-badge--warn" : u.classification === "near_capacity" ? "an-badge an-badge--good" : "an-badge"
+                    }
+                  >
+                    {CLASSIFICATION_LABEL[u.classification]}
+                  </span>
+                  <span className="an-idle-row__sub">{u.idlePercent}% idle · {u.idleDays}d</span>
+                </div>
+                <div className="an-idle-row__stat">
+                  <span>{formatMoney(u.revenue)}</span>
+                  <span className="an-idle-row__sub">{u.bookingsCount} bookings</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -497,14 +696,18 @@ function CustomersTab({ customers, customerData, customerLoading, page, setPage 
 
             {customerData.totalPages > 1 && (
               <div className="an-pagination">
-                <span>Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, customerData.total)} of {customerData.total} riders</span>
+                <span>
+                  Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, customerData.total)} of {customerData.total} riders
+                </span>
                 <div className="an-pagination__buttons">
                   <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                     <Icon name="chevronLeft" size={16} />
                   </button>
                   {pages.map((p, i) =>
                     p === "..." ? (
-                      <span key={`e${i}`} className="an-pagination__ellipsis">...</span>
+                      <span key={`e${i}`} className="an-pagination__ellipsis">
+                        ...
+                      </span>
                     ) : (
                       <button key={p} className={p === page ? "an-pagination__page an-pagination__page--active" : "an-pagination__page"} onClick={() => setPage(p)}>
                         {p}

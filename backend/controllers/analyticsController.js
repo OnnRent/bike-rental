@@ -7,6 +7,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // Bookings that actually reached a real commercial outcome (paid/renting/settled) —
 // hold (never confirmed) and expired (abandoned hold) never generated revenue.
 const REVENUE_STATUSES = ["confirmed", "active", "completed"];
+const HEATMAP_SLOT_HOURS = 4; // 6 slots of 4h = 24h
 
 // shop_owner always gets their own shop; admin must supply ?shopId. Mirrors
 // the same resolver pattern used in bookingController/vehicleController.
@@ -40,12 +41,118 @@ function overlapDays(aStart, aEnd, bStart, bEnd) {
   return Math.max(0, (end - start) / DAY_MS);
 }
 
+// A walk-in (createWalkInBooking) is created already-confirmed with an
+// explicit walkIn flag on its first event; a rider-initiated booking always
+// starts as a "BookingHeld" event with no such flag. This is the only real
+// "channel" signal this data model carries — there's no acquisition-channel
+// tracking beyond it.
+function isWalkIn(booking) {
+  return booking.events?.[0]?.meta?.walkIn === true;
+}
+
+// True occupancy heatmap: for every day in the window, sample each 4-hour
+// slot's midpoint and count how many bookings actually cover that instant,
+// then average across however many times that weekday occurred. This is a
+// real utilization % per day-of-week × time-slot cell, not a proxy count.
+function buildOccupancyHeatmap(bookings, from, to, totalUnits) {
+  const slots = 24 / HEATMAP_SLOT_HOURS;
+  const sums = Array.from({ length: 7 }, () => Array(slots).fill(0));
+  const samples = Array.from({ length: 7 }, () => Array(slots).fill(0));
+  const parsed = bookings.map((b) => ({ start: new Date(b.pickupAt).getTime(), end: new Date(b.returnAt).getTime() }));
+
+  const cursor = new Date(from);
+  cursor.setHours(0, 0, 0, 0);
+  while (cursor < to) {
+    const dow = cursor.getDay();
+    for (let slot = 0; slot < slots; slot++) {
+      const sampleTime = new Date(cursor);
+      sampleTime.setHours(slot * HEATMAP_SLOT_HOURS + HEATMAP_SLOT_HOURS / 2, 0, 0, 0);
+      const t = sampleTime.getTime();
+      let occupied = 0;
+      for (const b of parsed) {
+        if (b.start <= t && b.end > t) occupied++;
+      }
+      sums[dow][slot] += totalUnits > 0 ? Math.min(100, (occupied / totalUnits) * 100) : 0;
+      samples[dow][slot] += 1;
+    }
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return sums.map((row, d) => row.map((sum, s) => (samples[d][s] ? Math.round(sum / samples[d][s]) : 0)));
+}
+
+// Buckets bookings by duration — the only real "trip type" signal available
+// (there's no separate hourly/daily/weekly plan concept in the pricing model).
+function buildDurationMix(bookings) {
+  const buckets = [
+    { key: "hourly", label: "Hourly (<24h)", min: 0, max: 1, count: 0, totalDays: 0 },
+    { key: "daily", label: "1-6 Days", min: 1, max: 7, count: 0, totalDays: 0 },
+    { key: "weekly", label: "Weekly+ (7d+)", min: 7, max: Infinity, count: 0, totalDays: 0 },
+  ];
+  for (const b of bookings) {
+    const days = (new Date(b.returnAt) - new Date(b.pickupAt)) / DAY_MS;
+    const bucket = buckets.find((x) => days >= x.min && days < x.max) || buckets[buckets.length - 1];
+    bucket.count += 1;
+    bucket.totalDays += days;
+  }
+  const total = bookings.length || 1;
+  return buckets.map((b) => ({
+    key: b.key,
+    label: b.label,
+    count: b.count,
+    percent: Math.round((b.count / total) * 1000) / 10,
+    avgDays: b.count ? Math.round((b.totalDays / b.count) * 10) / 10 : 0,
+  }));
+}
+
+// Revenue trend granularity adapts to the window: short windows show daily
+// bars, longer windows roll up into weekly buckets so the chart stays
+// readable instead of showing 90 razor-thin bars.
+function buildRevenueTrend(revenueBookings, ancillaryBookings, from, to, rangeDays) {
+  if (rangeDays <= 14) {
+    const map = new Map();
+    for (const b of revenueBookings) {
+      const key = new Date(b.pickupAt).toISOString().slice(0, 10);
+      map.set(key, (map.get(key) || 0) + (b.pricing?.estimatedAmount || 0));
+    }
+    for (const b of ancillaryBookings) {
+      const key = new Date(b.pickupAt).toISOString().slice(0, 10);
+      map.set(key, (map.get(key) || 0) + (b.return?.extraPaymentTotal || 0));
+    }
+    return Array.from(map.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, amount]) => ({ label: date, amount: Math.round(amount) }));
+  }
+
+  const weeks = [];
+  let cursor = new Date(from);
+  let idx = 1;
+  while (cursor < to) {
+    const start = new Date(cursor);
+    const end = new Date(Math.min(cursor.getTime() + 7 * DAY_MS, to.getTime()));
+    weeks.push({ idx, start, end, amount: 0 });
+    cursor = end;
+    idx += 1;
+  }
+  const fmt = (d) => d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+  const addToWeek = (date, amount) => {
+    const t = new Date(date).getTime();
+    const w = weeks.find((w) => t >= w.start.getTime() && t < w.end.getTime());
+    if (w) w.amount += amount;
+  };
+  for (const b of revenueBookings) addToWeek(b.pickupAt, b.pricing?.estimatedAmount || 0);
+  for (const b of ancillaryBookings) addToWeek(b.pickupAt, b.return?.extraPaymentTotal || 0);
+  return weeks.map((w) => ({
+    label: `W${w.idx} (${fmt(w.start)} - ${fmt(new Date(w.end.getTime() - 1))})`,
+    amount: Math.round(w.amount),
+  }));
+}
+
 // Powers the shop owner's Analytics page — revenue, fleet utilization and
 // customer intelligence, all derived from this shop's own bookings/fleet.
-// Every number here comes from real documents; nothing is mocked, and
-// metrics we can't honestly derive (acquisition channel, CSAT, support
-// tickets, rider demographics — none of that is tracked anywhere in the
-// data model) are simply left out rather than faked.
+// Every number here comes from real documents. Metrics that would require
+// data this app never records — operating costs/margin, rejected-search
+// ("unmet demand") logs, payout/disbursal tracking, cross-shop transfers —
+// are intentionally left out rather than invented.
 async function getShopAnalytics(req, res, next) {
   try {
     const resolved = await resolveShopScope(req);
@@ -74,13 +181,79 @@ async function getShopAnalytics(req, res, next) {
     ]);
 
     // Bookings that occupy (or occupied) inventory overlapping the window —
-    // used for utilization/idle math, independent of when they were picked up.
+    // used for utilization/idle/heatmap math, independent of when picked up.
     const overlappingBookings = await Booking.find({
       shopId,
       status: { $in: REVENUE_STATUSES },
       pickupAt: { $lt: to },
       returnAt: { $gt: from },
     }).lean();
+
+    // ---------------- Fleet composition (needed by both tabs) ----------------
+    const totalUnits = fleetVehicles.reduce((sum, v) => {
+      const listing = v.shops.find((s) => s.shopId.toString() === shopId.toString());
+      return sum + (listing?.quantity || 0);
+    }, 0);
+    const vehicleIdToCategory = new Map(fleetVehicles.map((v) => [v._id.toString(), v.category]));
+    const categoryFleet = new Map();
+    for (const v of fleetVehicles) {
+      const listing = v.shops.find((s) => s.shopId.toString() === shopId.toString());
+      categoryFleet.set(v.category, (categoryFleet.get(v.category) || 0) + (listing?.quantity || 0));
+    }
+    let bookedUnitDays = 0;
+    const categoryBookedDays = new Map();
+    for (const b of overlappingBookings) {
+      const days = overlapDays(new Date(b.pickupAt), new Date(b.returnAt), from, to);
+      bookedUnitDays += days;
+      const cat = vehicleIdToCategory.get(b.vehicleId.toString()) || b.vehicleSnapshot?.category || "Other";
+      categoryBookedDays.set(cat, (categoryBookedDays.get(cat) || 0) + days);
+    }
+    const utilizationPercent = totalUnits > 0 ? Math.round((bookedUnitDays / (totalUnits * rangeDays)) * 1000) / 10 : 0;
+    const utilizationByCategory = Array.from(categoryFleet.entries())
+      .map(([category, units]) => {
+        const bookedDays = categoryBookedDays.get(category) || 0;
+        const pct = units > 0 ? Math.round((bookedDays / (units * rangeDays)) * 1000) / 10 : 0;
+        return {
+          category,
+          units,
+          utilizationPercent: pct,
+          status: pct >= 75 ? "buy_more" : "optimal",
+        };
+      })
+      .sort((a, b) => b.utilizationPercent - a.utilizationPercent);
+    const categoryUtilLookup = new Map(utilizationByCategory.map((c) => [c.category, c.utilizationPercent]));
+
+    // Per-vehicle stats, shared between the Fleet audit table and the
+    // Revenue-by-vehicle breakdown so it's computed once.
+    const perVehicleStats = fleetVehicles.map((v) => {
+      const listing = v.shops.find((s) => s.shopId.toString() === shopId.toString());
+      const qty = listing?.quantity || 1;
+      const vehicleBookings = overlappingBookings.filter((b) => b.vehicleId.toString() === v._id.toString());
+      const bookedDaysV = vehicleBookings.reduce(
+        (sum, b) => sum + overlapDays(new Date(b.pickupAt), new Date(b.returnAt), from, to),
+        0,
+      );
+      const capacityDays = qty * rangeDays;
+      const idleDays = Math.max(0, capacityDays - bookedDaysV);
+      const idlePercent = capacityDays > 0 ? Math.round((idleDays / capacityDays) * 1000) / 10 : 0;
+      const revenue = vehicleBookings.reduce(
+        (sum, b) => sum + (b.pricing?.estimatedAmount || 0) + (b.return?.extraPaymentTotal || 0),
+        0,
+      );
+      const classification = idlePercent >= 30 ? "high_idle" : idlePercent <= 15 ? "near_capacity" : "healthy";
+      return {
+        vehicleId: v._id,
+        name: v.name,
+        category: v.category,
+        quantity: qty,
+        dailyRate: listing?.dailyRate || 0,
+        bookingsCount: vehicleBookings.length,
+        revenue,
+        idleDays: Math.round(idleDays * 10) / 10,
+        idlePercent,
+        classification,
+      };
+    });
 
     // ---------------- Revenue ----------------
     const revenueBookings = periodBookings.filter((b) => REVENUE_STATUSES.includes(b.status));
@@ -103,24 +276,18 @@ async function getShopAnalytics(req, res, next) {
         ? 100
         : 0;
 
-    const totalUnits = fleetVehicles.reduce((sum, v) => {
-      const listing = v.shops.find((s) => s.shopId.toString() === shopId.toString());
-      return sum + (listing?.quantity || 0);
-    }, 0);
     const revPAB = totalUnits > 0 ? Math.round(grossRevenue / (totalUnits * rangeDays)) : 0;
+    const avgRentalDurationDays = revenueBookings.length
+      ? Math.round(
+          (revenueBookings.reduce((sum, b) => sum + (new Date(b.returnAt) - new Date(b.pickupAt)), 0) /
+            revenueBookings.length /
+            DAY_MS) *
+            10,
+        ) / 10
+      : 0;
+    const avgDailyRateRealized = avgRentalDurationDays ? Math.round(avgBookingValue / avgRentalDurationDays) : 0;
 
-    const trendMap = new Map();
-    for (const b of revenueBookings) {
-      const day = new Date(b.pickupAt).toISOString().slice(0, 10);
-      trendMap.set(day, (trendMap.get(day) || 0) + (b.pricing?.estimatedAmount || 0));
-    }
-    for (const b of ancillaryBookings) {
-      const day = new Date(b.pickupAt).toISOString().slice(0, 10);
-      trendMap.set(day, (trendMap.get(day) || 0) + (b.return?.extraPaymentTotal || 0));
-    }
-    const revenueTrend = Array.from(trendMap.entries())
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([date, amount]) => ({ date, amount }));
+    const revenueTrend = buildRevenueTrend(revenueBookings, ancillaryBookings, from, to, rangeDays);
 
     const categoryMap = new Map();
     for (const b of revenueBookings) {
@@ -135,7 +302,9 @@ async function getShopAnalytics(req, res, next) {
       const row = categoryMap.get(cat);
       if (row) row.revenue += b.return?.extraPaymentTotal || 0;
     }
-    const revenueByCategory = Array.from(categoryMap.values()).sort((a, b) => b.revenue - a.revenue);
+    const revenueByCategory = Array.from(categoryMap.values())
+      .map((r) => ({ ...r, utilizationPercent: categoryUtilLookup.get(r.category) ?? 0 }))
+      .sort((a, b) => b.revenue - a.revenue);
 
     const chargeMap = new Map();
     for (const b of ancillaryBookings) {
@@ -147,90 +316,49 @@ async function getShopAnalytics(req, res, next) {
         chargeMap.set(c.key, row);
       }
     }
-    const ancillaryBreakdown = Array.from(chargeMap.values()).sort((a, b) => b.amount - a.amount);
+    const ancillaryBreakdown = Array.from(chargeMap.values())
+      .map((c) => ({ ...c, percentOfAncillary: ancillaryRevenue ? Math.round((c.amount / ancillaryRevenue) * 1000) / 10 : 0 }))
+      .sort((a, b) => b.amount - a.amount);
+
+    const channelMap = { online: { count: 0, revenue: 0 }, walkIn: { count: 0, revenue: 0 } };
+    for (const b of revenueBookings) {
+      const key = isWalkIn(b) ? "walkIn" : "online";
+      channelMap[key].count += 1;
+      channelMap[key].revenue += b.pricing?.estimatedAmount || 0;
+    }
+    for (const b of ancillaryBookings) {
+      const key = isWalkIn(b) ? "walkIn" : "online";
+      channelMap[key].revenue += b.return?.extraPaymentTotal || 0;
+    }
+    const channelTotalCount = channelMap.online.count + channelMap.walkIn.count || 1;
+    const bookingsByChannel = {
+      online: { ...channelMap.online, percent: Math.round((channelMap.online.count / channelTotalCount) * 1000) / 10 },
+      walkIn: { ...channelMap.walkIn, percent: Math.round((channelMap.walkIn.count / channelTotalCount) * 1000) / 10 },
+    };
 
     const depositsCollected = revenueBookings.reduce((sum, b) => sum + (b.pricing?.deposit || 0), 0);
     const depositsRefunded = ancillaryBookings.reduce((sum, b) => sum + Math.max(0, b.return?.netSettlement || 0), 0);
+    const depositsDeducted = ancillaryBookings.reduce(
+      (sum, b) => sum + Math.min(b.pricing?.deposit || 0, b.return?.extraPaymentTotal || 0),
+      0,
+    );
     const depositsHeld = activeDepositAgg[0]?.total || 0;
 
+    const revenueByVehicle = [...perVehicleStats].filter((v) => v.revenue > 0).sort((a, b) => b.revenue - a.revenue);
+
     // ---------------- Fleet utilization ----------------
-    const vehicleIdToCategory = new Map(fleetVehicles.map((v) => [v._id.toString(), v.category]));
-    const categoryFleet = new Map();
-    for (const v of fleetVehicles) {
-      const listing = v.shops.find((s) => s.shopId.toString() === shopId.toString());
-      categoryFleet.set(v.category, (categoryFleet.get(v.category) || 0) + (listing?.quantity || 0));
-    }
+    const occupancyHeatmap = buildOccupancyHeatmap(overlappingBookings, from, to, totalUnits);
+    const durationMix = buildDurationMix(revenueBookings);
 
-    let bookedUnitDays = 0;
-    const categoryBookedDays = new Map();
-    for (const b of overlappingBookings) {
-      const days = overlapDays(new Date(b.pickupAt), new Date(b.returnAt), from, to);
-      bookedUnitDays += days;
-      const cat = vehicleIdToCategory.get(b.vehicleId.toString()) || b.vehicleSnapshot?.category || "Other";
-      categoryBookedDays.set(cat, (categoryBookedDays.get(cat) || 0) + days);
-    }
-    const utilizationPercent = totalUnits > 0 ? Math.round((bookedUnitDays / (totalUnits * rangeDays)) * 1000) / 10 : 0;
-    const utilizationByCategory = Array.from(categoryFleet.entries())
-      .map(([category, units]) => {
-        const bookedDays = categoryBookedDays.get(category) || 0;
-        return {
-          category,
-          units,
-          utilizationPercent: units > 0 ? Math.round((bookedDays / (units * rangeDays)) * 1000) / 10 : 0,
-        };
-      })
-      .sort((a, b) => b.utilizationPercent - a.utilizationPercent);
-
-    const avgRentalDurationDays = revenueBookings.length
-      ? Math.round(
-          (revenueBookings.reduce((sum, b) => sum + (new Date(b.returnAt) - new Date(b.pickupAt)), 0) /
-            revenueBookings.length /
-            DAY_MS) *
-            10,
-        ) / 10
-      : 0;
-
-    // Pickup-volume heatmap: day-of-week (0=Sun) x 4-hour slot, real pickup
-    // counts within the window (not a synthetic capacity %).
-    const heatmap = Array.from({ length: 7 }, () => Array(6).fill(0));
-    for (const b of overlappingBookings) {
-      const d = new Date(b.pickupAt);
-      if (d < from || d >= to) continue;
-      const dow = d.getDay();
-      const slot = Math.min(5, Math.floor(d.getHours() / 4));
-      heatmap[dow][slot] += 1;
-    }
-
-    const idleUnits = fleetVehicles
-      .map((v) => {
-        const listing = v.shops.find((s) => s.shopId.toString() === shopId.toString());
-        const qty = listing?.quantity || 1;
-        const vehicleBookings = overlappingBookings.filter((b) => b.vehicleId.toString() === v._id.toString());
-        const bookedDays = vehicleBookings.reduce(
-          (sum, b) => sum + overlapDays(new Date(b.pickupAt), new Date(b.returnAt), from, to),
-          0,
-        );
-        const capacityDays = qty * rangeDays;
-        const idleDays = Math.max(0, capacityDays - bookedDays);
-        const idlePercent = capacityDays > 0 ? Math.round((idleDays / capacityDays) * 1000) / 10 : 0;
-        const earnings = vehicleBookings.reduce(
-          (sum, b) => sum + (b.pricing?.estimatedAmount || 0) + (b.return?.extraPaymentTotal || 0),
-          0,
-        );
-        return {
-          vehicleId: v._id,
-          name: v.name,
-          category: v.category,
-          quantity: qty,
-          dailyRate: listing?.dailyRate || 0,
-          idleDays: Math.round(idleDays * 10) / 10,
-          idlePercent,
-          earnings,
-        };
-      })
-      .filter((u) => u.idlePercent >= 30)
-      .sort((a, b) => b.idlePercent - a.idlePercent)
-      .slice(0, 20);
+    const idleUnits = [...perVehicleStats].sort((a, b) => b.idlePercent - a.idlePercent);
+    const idleSummary = {
+      highIdleCount: idleUnits.filter((u) => u.classification === "high_idle").length,
+      nearCapacityCount: idleUnits.filter((u) => u.classification === "near_capacity").length,
+      healthyCount: idleUnits.filter((u) => u.classification === "healthy").length,
+      cumulativeIdleDaysHigh: Math.round(
+        idleUnits.filter((u) => u.classification === "high_idle").reduce((sum, u) => sum + u.idleDays, 0) * 10,
+      ) / 10,
+    };
 
     // ---------------- Customers ----------------
     const activeRiders = new Set(
@@ -274,22 +402,30 @@ async function getShopAnalytics(req, res, next) {
         ancillaryRevenue,
         bookingsCount,
         avgBookingValue,
+        avgDailyRateRealized,
+        avgRentalDurationDays,
         revPAB,
         revenueTrendPercent,
         prevGrossRevenue,
         trend: revenueTrend,
         byCategory: revenueByCategory,
+        byVehicle: revenueByVehicle,
         ancillaryBreakdown,
-        deposits: { collected: depositsCollected, refunded: depositsRefunded, held: depositsHeld },
+        bookingsByChannel,
+        deposits: { collected: depositsCollected, refunded: depositsRefunded, deducted: depositsDeducted, held: depositsHeld },
       },
       fleet: {
         totalUnits,
         utilizationPercent,
         bookedUnitDays: Math.round(bookedUnitDays * 10) / 10,
+        capacityUnitDays: Math.round(totalUnits * rangeDays * 10) / 10,
         avgRentalDurationDays,
+        durationMix,
         utilizationByCategory,
-        heatmap,
+        heatmap: occupancyHeatmap,
+        heatmapSlotHours: HEATMAP_SLOT_HOURS,
         idleUnits,
+        idleSummary,
       },
       customers: {
         activeRiders,
