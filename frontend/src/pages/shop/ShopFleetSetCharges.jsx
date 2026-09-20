@@ -4,7 +4,7 @@ import { apiFetch } from "../../services/api";
 import { Icon } from "../../components/Icon";
 import "../../styles/shop-fleet-add.css";
 
-const emptyForm = { dailyRate: "", weeklyDiscount: "", deposit: "", quantity: "1", minDuration: "4" };
+const emptyForm = { dailyRate: "", deposit: "", quantity: "1", minDuration: "4" };
 
 export default function ShopFleetSetCharges() {
   const navigate = useNavigate();
@@ -18,7 +18,6 @@ export default function ShopFleetSetCharges() {
     vehicle?.initial
       ? {
           dailyRate: String(vehicle.initial.dailyRate ?? ""),
-          weeklyDiscount: String(vehicle.initial.weeklyDiscount ?? ""),
           deposit: String(vehicle.initial.deposit ?? ""),
           quantity: String(vehicle.initial.quantity ?? "1"),
           minDuration: String(vehicle.initial.minDurationHours ?? "4"),
@@ -47,7 +46,6 @@ export default function ShopFleetSetCharges() {
         headers: { Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           dailyRate: Number(form.dailyRate),
-          weeklyDiscount: Number(form.weeklyDiscount) || 0,
           deposit: Number(form.deposit),
           quantity: Number(form.quantity),
           minDurationHours: Number(form.minDuration) || 4,
@@ -137,13 +135,6 @@ export default function ShopFleetSetCharges() {
             <div className="fa-input-wrap">
               <Icon name="database" size={16} />
               <input type="number" min="0" placeholder="e.g. 450" value={form.dailyRate} onChange={(e) => update("dailyRate", e.target.value)} />
-            </div>
-          </div>
-          <div>
-            <label>Weekly Discount (%)</label>
-            <div className="fa-input-wrap">
-              <Icon name="trendingDown" size={16} />
-              <input type="number" min="0" max="100" placeholder="e.g. 10" value={form.weeklyDiscount} onChange={(e) => update("weeklyDiscount", e.target.value)} />
             </div>
           </div>
           <div>

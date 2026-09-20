@@ -219,9 +219,12 @@ export default function Login() {
   // Password-based login (replaces the OTP step above, which is disabled —
   // see SKIP_OTP_SCREEN — but kept in place rather than deleted).
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
   const [resetPassword1, setResetPassword1] = useState("");
   const [resetPassword2, setResetPassword2] = useState("");
+  const [showResetPassword1, setShowResetPassword1] = useState(false);
+  const [showResetPassword2, setShowResetPassword2] = useState(false);
   const [resetError, setResetError] = useState(null);
   const [resetSubmitting, setResetSubmitting] = useState(false);
   const [resetDone, setResetDone] = useState(false);
@@ -510,17 +513,27 @@ export default function Login() {
                 <label className="field-label" htmlFor="password">
                   Password
                 </label>
-                <input
-                  id="password"
-                  className="phone-input-row__input"
-                  style={{ width: "100%" }}
-                  type="password"
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handlePasswordLogin()}
-                  autoFocus
-                />
+                <div className="phone-input-row" style={{ position: "relative" }}>
+                  <input
+                    id="password"
+                    className="phone-input-row__input"
+                    style={{ width: "100%", paddingRight: 40 }}
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handlePasswordLogin()}
+                    autoFocus
+                  />
+                  <button
+                    type="button"
+                    className="password-toggle-btn"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                  >
+                    <Icon name={showPassword ? "eyeOff" : "eye"} size={16} />
+                  </button>
+                </div>
               </div>
 
               <button className="btn-primary" disabled={loading} onClick={handlePasswordLogin}>
@@ -646,30 +659,50 @@ export default function Login() {
                       <label className="field-label" htmlFor="newPassword">
                         New Password
                       </label>
-                      <input
-                        id="newPassword"
-                        className="phone-input-row__input"
-                        style={{ width: "100%" }}
-                        type="password"
-                        placeholder="Min 6 characters"
-                        value={resetPassword1}
-                        onChange={(e) => setResetPassword1(e.target.value)}
-                      />
+                      <div className="phone-input-row" style={{ position: "relative" }}>
+                        <input
+                          id="newPassword"
+                          className="phone-input-row__input"
+                          style={{ width: "100%", paddingRight: 40 }}
+                          type={showResetPassword1 ? "text" : "password"}
+                          placeholder="Min 6 characters"
+                          value={resetPassword1}
+                          onChange={(e) => setResetPassword1(e.target.value)}
+                        />
+                        <button
+                          type="button"
+                          className="password-toggle-btn"
+                          onClick={() => setShowResetPassword1((v) => !v)}
+                          aria-label={showResetPassword1 ? "Hide password" : "Show password"}
+                        >
+                          <Icon name={showResetPassword1 ? "eyeOff" : "eye"} size={16} />
+                        </button>
+                      </div>
                     </div>
                     <div className="field-group">
                       <label className="field-label" htmlFor="confirmNewPassword">
                         Re-enter New Password
                       </label>
-                      <input
-                        id="confirmNewPassword"
-                        className="phone-input-row__input"
-                        style={{ width: "100%" }}
-                        type="password"
-                        placeholder="Re-enter password"
-                        value={resetPassword2}
-                        onChange={(e) => setResetPassword2(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && handleResetSubmit()}
-                      />
+                      <div className="phone-input-row" style={{ position: "relative" }}>
+                        <input
+                          id="confirmNewPassword"
+                          className="phone-input-row__input"
+                          style={{ width: "100%", paddingRight: 40 }}
+                          type={showResetPassword2 ? "text" : "password"}
+                          placeholder="Re-enter password"
+                          value={resetPassword2}
+                          onChange={(e) => setResetPassword2(e.target.value)}
+                          onKeyDown={(e) => e.key === "Enter" && handleResetSubmit()}
+                        />
+                        <button
+                          type="button"
+                          className="password-toggle-btn"
+                          onClick={() => setShowResetPassword2((v) => !v)}
+                          aria-label={showResetPassword2 ? "Hide password" : "Show password"}
+                        >
+                          <Icon name={showResetPassword2 ? "eyeOff" : "eye"} size={16} />
+                        </button>
+                      </div>
                     </div>
 
                     <button className="btn-primary" disabled={resetSubmitting} onClick={handleResetSubmit}>

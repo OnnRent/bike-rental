@@ -10,11 +10,11 @@
   gap: 6px;
   padding: 16px 0 4px;
   font-size: 13px;
-  color: #747686;
+  color: #6b6d80;
   flex-wrap: wrap;
 }
 .pk-breadcrumb a {
-  color: #747686;
+  color: #6b6d80;
   text-decoration: none;
 }
 .pk-breadcrumb a:hover {
@@ -64,7 +64,7 @@
 }
 .pk-header p {
   font-size: 13px;
-  color: #747686;
+  color: #6b6d80;
   margin: 2px 0 0;
 }
 .pk-header__status {
@@ -148,7 +148,7 @@
 }
 .pk-step-desc {
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
   margin: 2px 0 0;
 }
 .pk-required {
@@ -156,7 +156,7 @@
   font-weight: 600;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  color: #747686;
+  color: #6b6d80;
 }
 .pk-progress-badge {
   padding: 3px 10px;
@@ -199,7 +199,7 @@
   left: 14px;
   top: 50%;
   transform: translateY(-50%);
-  color: #747686;
+  color: #6b6d80;
   pointer-events: none;
 }
 .pk-input-wrap input {
@@ -215,7 +215,7 @@
 }
 .pk-hint {
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
   margin: 6px 0 0;
   display: flex;
   align-items: center;
@@ -261,7 +261,7 @@
 }
 .pk-quick-vehicle__spec {
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
 }
 .pk-quick-vehicle__ready {
   display: flex;
@@ -323,7 +323,7 @@
 .pk-photo-slot__footer button {
   border: none;
   background: none;
-  color: #747686;
+  color: #6b6d80;
   display: flex;
   align-items: center;
   cursor: pointer;
@@ -482,7 +482,7 @@
 }
 .pk-license__dl {
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
   font-family: monospace;
 }
 .pk-license__status {
@@ -559,7 +559,7 @@
 .pk-summary-vehicle__plate {
   display: block;
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
   margin-top: 1px;
 }
 
@@ -575,7 +575,7 @@
   padding: 8px 10px;
   border-radius: 10px;
   background: #f9f9ff;
-  color: #747686;
+  color: #6b6d80;
   font-size: 13px;
   font-weight: 500;
 }
@@ -591,7 +591,7 @@
 
 .pk-summary-note {
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
   margin: 0;
   text-align: center;
 }
@@ -622,7 +622,7 @@
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.4px;
-  color: #747686;
+  color: #6b6d80;
 }
 .pk-sticky-bar__title {
   font-size: 15px;
@@ -711,7 +711,7 @@
 }
 .pk-success-card p {
   font-size: 13px;
-  color: #747686;
+  color: #6b6d80;
   margin: 0;
 }
 

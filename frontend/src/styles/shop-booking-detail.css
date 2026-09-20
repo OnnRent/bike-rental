@@ -10,14 +10,14 @@
   gap: 6px;
   padding: 16px 0 4px;
   font-size: 13px;
-  color: #747686;
+  color: #6b6d80;
   flex-wrap: wrap;
 }
 .bd-breadcrumb a {
   display: flex;
   align-items: center;
   gap: 4px;
-  color: #747686;
+  color: #6b6d80;
   text-decoration: none;
 }
 .bd-breadcrumb a:hover {
@@ -72,7 +72,7 @@
   align-items: center;
   gap: 6px;
   margin-top: 8px;
-  color: #747686;
+  color: #6b6d80;
   font-size: 13px;
 }
 
@@ -170,7 +170,7 @@
   align-items: center;
   gap: 16px;
   margin-top: 6px;
-  color: #747686;
+  color: #6b6d80;
   font-size: 13px;
   flex-wrap: wrap;
 }
@@ -183,7 +183,7 @@
   padding: 4px 12px;
   border-radius: 8px;
   background: #f1f3ff;
-  color: #747686;
+  color: #6b6d80;
   font-weight: 600;
   font-size: 12px;
   white-space: nowrap;
@@ -202,7 +202,7 @@
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.4px;
-  color: #747686;
+  color: #6b6d80;
   display: block;
 }
 .bd-vehicle-name {
@@ -250,7 +250,7 @@
 }
 .bd-vehicle-spec__label {
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
 }
 .bd-vehicle-spec__value {
   font-size: 14px;
@@ -274,7 +274,7 @@
 }
 .bd-log-header__step {
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
 }
 .bd-log-grid {
   display: grid;
@@ -328,7 +328,7 @@
   white-space: nowrap;
 }
 .bd-log-deck__badge--neutral {
-  color: #747686;
+  color: #6b6d80;
 }
 .bd-log-deck__badge--done {
   background: rgba(0, 76, 29, 0.1);
@@ -339,7 +339,7 @@
   flex-direction: column;
   gap: 5px;
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
 }
 .bd-log-deck__rows div {
   display: flex;
@@ -352,7 +352,7 @@
   font-weight: 600;
 }
 .bd-muted {
-  color: #747686 !important;
+  color: #6b6d80 !important;
   font-weight: 500 !important;
 }
 .bd-log-deck__btn {
@@ -414,7 +414,7 @@
   background: #62df7d;
 }
 .bd-live-pill--muted {
-  color: #747686;
+  color: #6b6d80;
 }
 .bd-live-dot--muted {
   background: #b6b9c7;
@@ -507,7 +507,7 @@
   color: #141b2b;
 }
 .bd-map__coords span:last-child {
-  color: #747686;
+  color: #6b6d80;
   flex-shrink: 0;
 }
 
@@ -556,7 +556,7 @@
   width: 12px;
   height: 12px;
   border-radius: 9999px;
-  background: #747686;
+  background: #6b6d80;
   box-shadow: 0 0 0 4px #f1f3ff;
 }
 .bd-timeline__dot--primary {
@@ -567,7 +567,7 @@
   font-weight: 600;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  color: #747686;
+  color: #6b6d80;
 }
 .bd-timeline__date {
   font-size: 15px;
@@ -576,7 +576,7 @@
 }
 .bd-timeline__place {
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
 }
 
 .bd-payment {
@@ -588,7 +588,7 @@
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.4px;
-  color: #747686;
+  color: #6b6d80;
 }
 .bd-payment__box {
   background: #f1f3ff;
@@ -609,7 +609,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  color: #747686;
+  color: #6b6d80;
 }
 .bd-payment__row-label--good {
   color: #004c1d;
@@ -673,7 +673,7 @@
 .bd-deposit__sub {
   display: block;
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
 }
 .bd-deposit__value {
   font-weight: 700;
@@ -708,7 +708,7 @@
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.4px;
-  color: #747686;
+  color: #6b6d80;
 }
 .bd-sticky-bar__title {
   font-size: 15px;

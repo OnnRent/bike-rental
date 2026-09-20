@@ -58,7 +58,7 @@
   font-size: 11px;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  color: #747686;
+  color: #6b6d80;
 }
 
 .shop-sidebar__nav {
@@ -128,7 +128,7 @@
   background: #62df7d;
 }
 .shop-sidebar__version {
-  color: #747686;
+  color: #6b6d80;
   font-size: 11px;
 }
 .shop-sidebar__logout {
@@ -240,7 +240,7 @@
 }
 .shop-topbar__user-role {
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
 }
 .shop-topbar__avatar {
   width: 32px;

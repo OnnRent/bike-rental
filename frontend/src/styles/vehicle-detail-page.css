@@ -9,12 +9,12 @@
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #747686;
+  color: #6b6d80;
   margin-bottom: 16px;
   flex-wrap: wrap;
 }
 .vd-breadcrumb a {
-  color: #747686;
+  color: #6b6d80;
   text-decoration: none;
   cursor: pointer;
 }
@@ -115,7 +115,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #747686;
+  color: #6b6d80;
   box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.08);
 }
 .vd-hero__fav:hover {
@@ -174,7 +174,7 @@
 }
 .vd-headline__price-row span:first-of-type {
   font-size: 14px;
-  color: #747686;
+  color: #6b6d80;
   font-weight: 500;
 }
 .vd-headline__price-row .vd-hr-sep {
@@ -187,7 +187,7 @@
 }
 .vd-headline__price-sub {
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
   margin-top: 2px;
 }
 
@@ -225,7 +225,7 @@
   font-weight: 700;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  color: #747686;
+  color: #6b6d80;
 }
 .vd-spec-cell__value {
   font-size: 15px;
@@ -235,7 +235,7 @@
 }
 .vd-spec-cell__note {
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
 }
 
 /* ---------- Shop card ---------- */
@@ -290,7 +290,7 @@
   align-items: center;
   gap: 5px;
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
   margin-top: 3px;
 }
 .vd-shop__meta {
@@ -308,7 +308,7 @@
   font-weight: 700;
 }
 .vd-shop__meta strong span {
-  color: #747686;
+  color: #6b6d80;
   font-weight: 400;
 }
 .vd-shop__meta .vd-shop__dot {
@@ -444,7 +444,7 @@
   font-weight: 700;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  color: #747686;
+  color: #6b6d80;
 }
 .vd-timeline__value {
   font-size: 14px;
@@ -454,14 +454,14 @@
 }
 .vd-timeline__sub {
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
 }
 .vd-timeline__footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
   padding-top: 4px;
 }
 .vd-timeline__footer strong {
@@ -483,7 +483,7 @@
   font-weight: 700;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  color: #747686;
+  color: #6b6d80;
 }
 .vd-price-line {
   display: flex;
@@ -496,7 +496,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  color: #747686;
+  color: #6b6d80;
 }
 .vd-price-line__value {
   font-weight: 700;
@@ -544,11 +544,11 @@
   font-weight: 700;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  color: #747686;
+  color: #6b6d80;
 }
 .vd-total-bar__label span:last-child {
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
 }
 .vd-total-bar__value {
   font-size: 22px;
@@ -581,7 +581,7 @@
   gap: 6px;
   margin-top: 10px;
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
 }
 
 .vd-trust-row {
@@ -604,7 +604,7 @@
 }
 .vd-trust-item span:nth-child(3) {
   font-size: 10px;
-  color: #747686;
+  color: #6b6d80;
 }
 .vd-trust-divider {
   width: 1px;

@@ -12,11 +12,11 @@
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #747686;
+  color: #6b6d80;
   flex-wrap: wrap;
 }
 .pf-breadcrumb a {
-  color: #747686;
+  color: #6b6d80;
   text-decoration: none;
 }
 .pf-breadcrumb a:hover {
@@ -128,7 +128,7 @@
 }
 .pf-identity-sub {
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
   margin: 3px 0 0;
 }
 .pf-identity-stat {
@@ -229,7 +229,7 @@
 .pf-contact-row__label {
   display: block;
   font-size: 10px;
-  color: #747686;
+  color: #6b6d80;
 }
 .pf-contact-row__value {
   font-size: 14px;
@@ -293,7 +293,7 @@
 }
 .pf-kyc-head span {
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
 }
 .pf-kyc-status-pill {
   display: flex;
@@ -350,7 +350,7 @@
 .pf-dl-field label {
   font-size: 11px;
   font-weight: 700;
-  color: #747686;
+  color: #6b6d80;
   text-transform: uppercase;
   letter-spacing: 0.4px;
 }
@@ -414,7 +414,7 @@
 }
 .pf-kyc-cta__desc {
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
   margin: 2px 0 0;
 }
 .pf-kyc-cta__perk {
@@ -422,7 +422,7 @@
   align-items: center;
   gap: 4px;
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
 }
 .pf-kyc-btn {
   width: 100%;
@@ -442,7 +442,7 @@
 .pf-kyc-coming-soon {
   text-align: center;
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
 }
 .pf-kyc-alt {
   text-align: center;
@@ -477,7 +477,7 @@
 }
 .pf-danger-sub {
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
 }
 .pf-logout-btn {
   display: flex;
@@ -521,7 +521,7 @@
   align-items: center;
   gap: 5px;
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
 }
 .pf-stat-cell__value {
   font-size: 24px;
@@ -534,7 +534,7 @@
 }
 .pf-stat-cell__sub {
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
   font-weight: 600;
 }
 .pf-stat-cell__sub--good {
@@ -567,7 +567,7 @@
 }
 .pf-recent-empty {
   font-size: 13px;
-  color: #747686;
+  color: #6b6d80;
   margin: 0;
 }
 .pf-recent-empty button {
@@ -624,7 +624,7 @@
 }
 .pf-recent-item__meta {
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -699,7 +699,7 @@
 }
 .pf-modal-head span {
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
 }
 .pf-modal-note {
   display: flex;

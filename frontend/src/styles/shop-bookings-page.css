@@ -31,7 +31,7 @@
   font-size: 11px;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  color: #747686;
+  color: #6b6d80;
 }
 .sb-stat-card__value-row {
   display: flex;
@@ -58,7 +58,7 @@
 }
 .sb-stat-card__sub-inline {
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
 }
 .sb-stat-card__sub-inline--secondary {
   color: #3f58b2;
@@ -70,7 +70,7 @@
 }
 .sb-stat-card__sub {
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
 }
 .sb-stat-card__sub--live {
   display: flex;
@@ -160,7 +160,7 @@
   border-radius: 9999px;
   border: none;
   background: #f1f3ff;
-  color: #747686;
+  color: #6b6d80;
   font-weight: 500;
   font-size: 12px;
   white-space: nowrap;
@@ -208,7 +208,7 @@
   border-radius: 10px;
   border: none;
   background: transparent;
-  color: #747686;
+  color: #6b6d80;
   font-weight: 500;
   font-size: 13px;
   white-space: nowrap;
@@ -223,7 +223,7 @@
   padding: 1px 6px;
   border-radius: 9999px;
   background: #e1e8fd;
-  color: #747686;
+  color: #6b6d80;
   font-size: 10px;
   font-weight: 700;
 }
@@ -243,7 +243,7 @@
   left: 14px;
   top: 50%;
   transform: translateY(-50%);
-  color: #747686;
+  color: #6b6d80;
 }
 .sb-search input {
   width: 100%;
@@ -266,7 +266,7 @@
   border-radius: 9999px;
   border: none;
   background: transparent;
-  color: #747686;
+  color: #6b6d80;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -294,7 +294,7 @@
   font-size: 11px;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  color: #747686;
+  color: #6b6d80;
   white-space: nowrap;
 }
 .sb-table__actions-head {
@@ -364,7 +364,7 @@
 }
 .sb-renter-phone {
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
   margin-top: 1px;
 }
 
@@ -393,7 +393,7 @@
   align-items: center;
   gap: 4px;
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
   margin-top: 1px;
 }
 .sb-plate {
@@ -408,7 +408,7 @@
   font-family: inherit;
   font-style: italic;
   background: none;
-  color: #747686;
+  color: #6b6d80;
   padding: 0;
   letter-spacing: normal;
 }
@@ -426,7 +426,7 @@
 }
 .sb-schedule-sub {
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
   margin-top: 1px;
 }
 .sb-schedule-sub--error {
@@ -455,7 +455,7 @@
   color: #004c1d;
 }
 .sb-amount-sub--neutral {
-  color: #747686;
+  color: #6b6d80;
 }
 
 .sb-status-pill {
@@ -500,7 +500,7 @@
   border-radius: 10px;
   border: none;
   background: transparent;
-  color: #747686;
+  color: #6b6d80;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -529,7 +529,7 @@
 }
 .sb-empty-state__desc {
   font-size: 13px;
-  color: #747686;
+  color: #6b6d80;
   max-width: 320px;
   margin: 0;
 }
@@ -558,7 +558,7 @@
 }
 .sb-footer__summary {
   font-size: 13px;
-  color: #747686;
+  color: #6b6d80;
 }
 .sb-footer__summary strong {
   color: #141b2b;
@@ -574,7 +574,7 @@
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
   margin-right: 8px;
 }
 .sb-rows-select select {
@@ -591,7 +591,7 @@
   border-radius: 10px;
   border: none;
   background: #f1f3ff;
-  color: #747686;
+  color: #6b6d80;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -665,7 +665,7 @@
 }
 .sb-walkin-modal__header p {
   font-size: 13px;
-  color: #747686;
+  color: #6b6d80;
   margin: 4px 0 0;
 }
 .sb-walkin-modal__close {
@@ -700,7 +700,7 @@
   left: 14px;
   top: 50%;
   transform: translateY(-50%);
-  color: #747686;
+  color: #6b6d80;
 }
 .sb-walkin-modal__search input {
   width: 100%;
@@ -722,7 +722,7 @@
 }
 .sb-walkin-empty {
   text-align: center;
-  color: #747686;
+  color: #6b6d80;
   padding: 32px 16px;
 }
 
@@ -790,7 +790,7 @@
   justify-content: space-between;
   gap: 6px;
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
 }
 .sb-fleet-card__units {
   font-size: 11px;
@@ -822,7 +822,7 @@
 }
 .sb-walkin-modal__hint {
   font-size: 13px;
-  color: #747686;
+  color: #6b6d80;
 }
 .sb-walkin-modal__actions {
   display: flex;
@@ -943,7 +943,7 @@
     font-size: 11px;
     letter-spacing: 0.4px;
     text-transform: uppercase;
-    color: #747686;
+    color: #6b6d80;
   }
   .sb-table__actions-head {
     display: none;

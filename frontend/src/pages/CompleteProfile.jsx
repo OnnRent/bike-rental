@@ -14,6 +14,8 @@ export default function CompleteProfile() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   // DigiLocker verification isn't wired up yet — default to the option that
   // actually works, and the DigiLocker button itself is locked below.
   const [method, setMethod] = useState("shop");
@@ -223,12 +225,20 @@ export default function CompleteProfile() {
                       <Icon name="lock" size={14} />
                     </span>
                     <input
-                      className="pf-input"
-                      type="password"
+                      className="pf-input pf-input--with-toggle"
+                      type={showPassword ? "text" : "password"}
                       placeholder="Create a password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                     />
+                    <button
+                      type="button"
+                      className="pf-input-wrap__toggle"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                    >
+                      <Icon name={showPassword ? "eyeOff" : "eye"} size={16} />
+                    </button>
                   </div>
                 </div>
 
@@ -241,12 +251,20 @@ export default function CompleteProfile() {
                       <Icon name="lock" size={14} />
                     </span>
                     <input
-                      className="pf-input"
-                      type="password"
+                      className="pf-input pf-input--with-toggle"
+                      type={showConfirmPassword ? "text" : "password"}
                       placeholder="Re-enter your password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                     />
+                    <button
+                      type="button"
+                      className="pf-input-wrap__toggle"
+                      onClick={() => setShowConfirmPassword((v) => !v)}
+                      aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                    >
+                      <Icon name={showConfirmPassword ? "eyeOff" : "eye"} size={16} />
+                    </button>
                   </div>
                 </div>
 

@@ -10,11 +10,11 @@
   gap: 6px;
   padding: 16px 0 4px;
   font-size: 13px;
-  color: #747686;
+  color: #6b6d80;
   flex-wrap: wrap;
 }
 .wk-breadcrumb a {
-  color: #747686;
+  color: #6b6d80;
   text-decoration: none;
 }
 .wk-breadcrumb a:hover {
@@ -91,7 +91,7 @@
   font-weight: 700;
   flex-shrink: 0;
   background: #e1e8fd;
-  color: #747686;
+  color: #6b6d80;
 }
 .wk-stepper__step--active .wk-stepper__badge {
   background: #0034a8;
@@ -111,7 +111,7 @@
   font-weight: 700;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  color: #747686;
+  color: #6b6d80;
 }
 .wk-stepper__step--active .wk-stepper__num {
   color: #0034a8;
@@ -122,7 +122,7 @@
 .wk-stepper__label {
   font-size: 14px;
   font-weight: 600;
-  color: #747686;
+  color: #6b6d80;
 }
 .wk-stepper__step--active .wk-stepper__label,
 .wk-stepper__step--done .wk-stepper__label {
@@ -188,7 +188,7 @@
 }
 .wk-vehicle-snapshot__meta {
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
 }
 .wk-vehicle-snapshot__rate {
   margin-left: auto;
@@ -203,7 +203,7 @@
 .wk-vehicle-snapshot__rate span {
   display: block;
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
 }
 
 .wk-card__head {
@@ -225,7 +225,7 @@
 }
 .wk-card__subtitle {
   font-size: 13px;
-  color: #747686;
+  color: #6b6d80;
   margin: 0;
 }
 
@@ -244,7 +244,7 @@
   border-radius: 9999px;
   font-size: 12px;
   font-weight: 600;
-  color: #747686;
+  color: #6b6d80;
 }
 .wk-mode-switch button.wk-mode-switch__active {
   background: #ffffff;
@@ -295,7 +295,7 @@
 .wk-input-wrap svg {
   position: absolute;
   right: 14px;
-  color: #747686;
+  color: #6b6d80;
   pointer-events: none;
 }
 .wk-input-wrap input {
@@ -323,7 +323,7 @@
 }
 .wk-hint {
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
   margin: 0;
 }
 
@@ -461,7 +461,7 @@
 }
 .wk-otp-head p {
   font-size: 13px;
-  color: #747686;
+  color: #6b6d80;
   margin: 0;
   max-width: 340px;
 }
@@ -499,7 +499,7 @@
   justify-content: center;
   gap: 6px;
   font-size: 13px;
-  color: #747686;
+  color: #6b6d80;
 }
 .wk-otp-timer strong {
   color: #141b2b;
@@ -572,7 +572,7 @@
 }
 .wk-vehicle-card__meta {
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
 }
 
 .wk-window-row {
@@ -600,7 +600,7 @@
 }
 .wk-window-row__label {
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
 }
 .wk-window-row__value {
   font-size: 13px;
@@ -657,7 +657,7 @@
 }
 .wk-addon-row__sub {
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
 }
 .wk-stepper-control {
   display: flex;
@@ -768,7 +768,7 @@
 .wk-cash-grid label {
   font-size: 12px;
   font-weight: 600;
-  color: #747686;
+  color: #6b6d80;
   margin-bottom: 4px;
   display: block;
 }
@@ -842,7 +842,7 @@
 }
 .wk-summary-head__ref {
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
 }
 .wk-summary-lines {
   display: flex;
@@ -865,7 +865,7 @@
 }
 .wk-summary-line__sub {
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
 }
 .wk-summary-line__sub--good {
   color: #004c1d;
@@ -899,7 +899,7 @@
   font-weight: 700;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  color: #747686;
+  color: #6b6d80;
 }
 .wk-summary-total__value {
   font-size: 26px;
@@ -979,7 +979,7 @@
 }
 .wk-success-card p {
   font-size: 13px;
-  color: #747686;
+  color: #6b6d80;
   margin: 0;
 }
 

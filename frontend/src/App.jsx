@@ -1,78 +1,91 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import Home from "./pages/Home";
-import SearchResults from "./pages/SearchResults";
-import VehicleDetails from "./pages/VehicleDetails";
-import BookingPayment from "./pages/BookingPayment";
-import BookingConfirmed from "./pages/BookingConfirmed";
-import MyBookings from "./pages/MyBookings";
-import Profile from "./pages/Profile";
-import Login from "./pages/Login";
-import CompleteProfile from "./pages/CompleteProfile";
-import HowItWorks from "./pages/HowItWorks";
-import Support from "./pages/Support";
-import AdminLayout from "./layouts/AdminLayout";
-import AdminLocations from "./pages/admin/AdminLocations";
-import AdminShopOwners from "./pages/admin/AdminShopOwners";
-import AdminVehicles from "./pages/admin/AdminVehicles";
-import AdminAnalytics from "./pages/admin/AdminAnalytics";
-import ShopLayout from "./layouts/ShopLayout";
-import ShopBookings from "./pages/shop/ShopBookings";
-import ShopBookingDetail from "./pages/shop/ShopBookingDetail";
-import ShopPickupInspection from "./pages/shop/ShopPickupInspection";
-import ShopReturnInspection from "./pages/shop/ShopReturnInspection";
-import ShopReturnSettlement from "./pages/shop/ShopReturnSettlement";
-import ShopWalkInUserDetails from "./pages/shop/ShopWalkInUserDetails";
-import ShopWalkInOtpVerify from "./pages/shop/ShopWalkInOtpVerify";
-import ShopWalkInPayment from "./pages/shop/ShopWalkInPayment";
-import ShopFleet from "./pages/shop/ShopFleet";
-import ShopFleetSelectVehicle from "./pages/shop/ShopFleetSelectVehicle";
-import ShopFleetSetCharges from "./pages/shop/ShopFleetSetCharges";
-import ShopAnalytics from "./pages/shop/ShopAnalytics";
 import { ScrollToTop } from "./components/ScrollToTop";
+
+// Everything except Home is lazy — a rider landing on "/" should only ever
+// download Home's code plus shared vendor chunks, not the entire admin panel
+// and shop-owner panel bundled into the same file (was one 450KB chunk).
+const SearchResults = lazy(() => import("./pages/SearchResults"));
+const VehicleDetails = lazy(() => import("./pages/VehicleDetails"));
+const BookingPayment = lazy(() => import("./pages/BookingPayment"));
+const BookingConfirmed = lazy(() => import("./pages/BookingConfirmed"));
+const MyBookings = lazy(() => import("./pages/MyBookings"));
+const Profile = lazy(() => import("./pages/Profile"));
+const Login = lazy(() => import("./pages/Login"));
+const CompleteProfile = lazy(() => import("./pages/CompleteProfile"));
+const HowItWorks = lazy(() => import("./pages/HowItWorks"));
+const Support = lazy(() => import("./pages/Support"));
+
+const AdminLayout = lazy(() => import("./layouts/AdminLayout"));
+const AdminLocations = lazy(() => import("./pages/admin/AdminLocations"));
+const AdminShopOwners = lazy(() => import("./pages/admin/AdminShopOwners"));
+const AdminVehicles = lazy(() => import("./pages/admin/AdminVehicles"));
+const AdminAnalytics = lazy(() => import("./pages/admin/AdminAnalytics"));
+
+const ShopLayout = lazy(() => import("./layouts/ShopLayout"));
+const ShopBookings = lazy(() => import("./pages/shop/ShopBookings"));
+const ShopBookingDetail = lazy(() => import("./pages/shop/ShopBookingDetail"));
+const ShopPickupInspection = lazy(() => import("./pages/shop/ShopPickupInspection"));
+const ShopReturnInspection = lazy(() => import("./pages/shop/ShopReturnInspection"));
+const ShopReturnSettlement = lazy(() => import("./pages/shop/ShopReturnSettlement"));
+const ShopWalkInUserDetails = lazy(() => import("./pages/shop/ShopWalkInUserDetails"));
+const ShopWalkInOtpVerify = lazy(() => import("./pages/shop/ShopWalkInOtpVerify"));
+const ShopWalkInPayment = lazy(() => import("./pages/shop/ShopWalkInPayment"));
+const ShopFleet = lazy(() => import("./pages/shop/ShopFleet"));
+const ShopFleetSelectVehicle = lazy(() => import("./pages/shop/ShopFleetSelectVehicle"));
+const ShopFleetSetCharges = lazy(() => import("./pages/shop/ShopFleetSetCharges"));
+const ShopAnalytics = lazy(() => import("./pages/shop/ShopAnalytics"));
+
+function RouteFallback() {
+  return <div style={{ padding: 40, textAlign: "center", color: "#747686" }}>Loading...</div>;
+}
 
 function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/search" element={<SearchResults />} />
-        <Route path="/vehicles/:vehicleId" element={<VehicleDetails />} />
-        <Route path="/vehicles/:vehicleId/pay" element={<BookingPayment />} />
-        <Route path="/booking-confirmed" element={<BookingConfirmed />} />
-        <Route path="/my-bookings" element={<MyBookings />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/complete-profile" element={<CompleteProfile />} />
-        <Route path="/how-it-works" element={<HowItWorks />} />
-        <Route path="/support" element={<Support />} />
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/search" element={<SearchResults />} />
+          <Route path="/vehicles/:vehicleId" element={<VehicleDetails />} />
+          <Route path="/vehicles/:vehicleId/pay" element={<BookingPayment />} />
+          <Route path="/booking-confirmed" element={<BookingConfirmed />} />
+          <Route path="/my-bookings" element={<MyBookings />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/complete-profile" element={<CompleteProfile />} />
+          <Route path="/how-it-works" element={<HowItWorks />} />
+          <Route path="/support" element={<Support />} />
 
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route path="home" element={<Navigate to="/admin/locations" replace />} />
-          <Route path="locations" element={<AdminLocations />} />
-          <Route path="shop-owners" element={<AdminShopOwners />} />
-          <Route path="vehicles" element={<AdminVehicles />} />
-          <Route path="analytics" element={<AdminAnalytics />} />
-        </Route>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route path="home" element={<Navigate to="/admin/locations" replace />} />
+            <Route path="locations" element={<AdminLocations />} />
+            <Route path="shop-owners" element={<AdminShopOwners />} />
+            <Route path="vehicles" element={<AdminVehicles />} />
+            <Route path="analytics" element={<AdminAnalytics />} />
+          </Route>
 
-        <Route path="/shop" element={<ShopLayout />}>
-          <Route path="home" element={<Navigate to="/shop/bookings" replace />} />
-          <Route path="bookings" element={<ShopBookings />} />
-          <Route path="bookings/:bookingId" element={<ShopBookingDetail />} />
-          <Route path="bookings/:bookingId/pickup" element={<ShopPickupInspection />} />
-          <Route path="bookings/:bookingId/return" element={<ShopReturnInspection />} />
-          <Route path="bookings/:bookingId/return/settlement" element={<ShopReturnSettlement />} />
-          <Route path="walkin/user-details" element={<ShopWalkInUserDetails />} />
-          <Route path="walkin/otp" element={<ShopWalkInOtpVerify />} />
-          <Route path="walkin/payment" element={<ShopWalkInPayment />} />
-          <Route path="fleet" element={<ShopFleet />} />
-          <Route path="fleet/add" element={<ShopFleetSelectVehicle />} />
-          <Route path="fleet/add/charges" element={<ShopFleetSetCharges />} />
-          <Route path="analytics" element={<ShopAnalytics />} />
-        </Route>
-      </Routes>
+          <Route path="/shop" element={<ShopLayout />}>
+            <Route path="home" element={<Navigate to="/shop/bookings" replace />} />
+            <Route path="bookings" element={<ShopBookings />} />
+            <Route path="bookings/:bookingId" element={<ShopBookingDetail />} />
+            <Route path="bookings/:bookingId/pickup" element={<ShopPickupInspection />} />
+            <Route path="bookings/:bookingId/return" element={<ShopReturnInspection />} />
+            <Route path="bookings/:bookingId/return/settlement" element={<ShopReturnSettlement />} />
+            <Route path="walkin/user-details" element={<ShopWalkInUserDetails />} />
+            <Route path="walkin/otp" element={<ShopWalkInOtpVerify />} />
+            <Route path="walkin/payment" element={<ShopWalkInPayment />} />
+            <Route path="fleet" element={<ShopFleet />} />
+            <Route path="fleet/add" element={<ShopFleetSelectVehicle />} />
+            <Route path="fleet/add/charges" element={<ShopFleetSetCharges />} />
+            <Route path="analytics" element={<ShopAnalytics />} />
+          </Route>
+        </Routes>
+      </Suspense>
       <Analytics />
       <SpeedInsights />
     </BrowserRouter>

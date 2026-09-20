@@ -17,7 +17,7 @@
   font-size: 13px;
 }
 .rt-schedule-box div > span:first-child {
-  color: #747686;
+  color: #6b6d80;
 }
 .rt-schedule-box div > span:last-child {
   font-weight: 600;
@@ -70,7 +70,7 @@
 }
 .rt-metric span {
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
 }
 .rt-metric strong {
   font-size: 15px;
@@ -95,7 +95,7 @@
   align-items: center;
   justify-content: space-between;
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
 }
 .rt-bar-block__pct {
   font-weight: 700;
@@ -173,7 +173,7 @@
 }
 .rt-fuel-gauge__label {
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
 }
 .rt-fuel-slider {
   width: 100%;
@@ -186,7 +186,7 @@
   align-items: center;
   justify-content: space-between;
   font-size: 10px;
-  color: #747686;
+  color: #6b6d80;
   margin-top: 2px;
 }
 
@@ -236,7 +236,7 @@
 }
 .rt-fuel-row--total div span {
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
 }
 
 /* ---------- Vehicle summary (right col, step 1) ---------- */
@@ -259,7 +259,7 @@
 }
 .rt-vehicle-summary__top span {
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
 }
 .rt-vehicle-summary__top strong {
   font-size: 14px;
@@ -277,7 +277,7 @@
 }
 .rt-vehicle-summary__spec {
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
 }
 
 /* ---------- Checklist (right col, step 1) ---------- */
@@ -299,7 +299,7 @@
   gap: 4px;
   font-size: 12px;
   font-weight: 600;
-  color: #747686;
+  color: #6b6d80;
 }
 .rt-checklist-head__status--good {
   color: #004c1d;
@@ -338,7 +338,7 @@
 }
 .rt-checklist-row div span:last-child {
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
 }
 
 /* ---------- Settlement page: header pills ---------- */
@@ -364,7 +364,7 @@
 }
 .rt-quick-pill span {
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
 }
 .rt-quick-pill strong {
   font-size: 13px;
@@ -446,7 +446,7 @@
 }
 .rt-charge-row__note {
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
   display: block;
   margin-top: 2px;
 }
@@ -464,7 +464,7 @@
 .rt-charge-input span {
   position: absolute;
   left: 12px;
-  color: #747686;
+  color: #6b6d80;
   font-weight: 600;
 }
 .rt-charge-input input {
@@ -486,7 +486,7 @@
   border-radius: 8px;
   border: none;
   background: transparent;
-  color: #747686;
+  color: #6b6d80;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -509,7 +509,7 @@
   justify-content: space-between;
   gap: 8px;
   font-size: 13px;
-  color: #747686;
+  color: #6b6d80;
 }
 .rt-settlement-row span:last-child {
   font-weight: 600;
@@ -549,7 +549,7 @@
 .rt-net-box div p {
   margin: 2px 0 0;
   font-size: 11px;
-  color: #747686;
+  color: #6b6d80;
 }
 .rt-net-box strong {
   font-size: 20px;

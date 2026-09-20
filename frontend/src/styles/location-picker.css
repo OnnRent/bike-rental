@@ -113,7 +113,7 @@
   font-weight: 700;
   letter-spacing: 0.5px;
   text-transform: uppercase;
-  color: #747686;
+  color: #6b6d80;
 }
 .lp__item {
   display: flex;
@@ -137,7 +137,7 @@
   height: 26px;
   border-radius: 8px;
   background: #f1f3ff;
-  color: #747686;
+  color: #6b6d80;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -165,5 +165,5 @@
   padding: 24px 10px;
   text-align: center;
   font-size: 12px;
-  color: #747686;
+  color: #6b6d80;
 }

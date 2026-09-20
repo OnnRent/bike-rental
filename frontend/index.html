@@ -3,13 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Bike Rental</title>
+    <title>ONNRENT — Rent Bikes & Scooters Near You</title>
+    <meta
+      name="description"
+      content="Rent a bike or scooter in minutes. Search by city and dates, browse a verified two-wheeler fleet, and pay securely with instant pickup OTP and invoice."
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Loaded non-render-blocking: the browser fetches it at print-media
+         priority, then swaps to all-media once loaded (the standard Google
+         Fonts async-load pattern). &display=swap already keeps text visible
+         with a fallback font in the meantime either way. -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+    </noscript>
   </head>
   <body>
     <div id="root"></div>
