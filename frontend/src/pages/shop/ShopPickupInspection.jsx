@@ -9,6 +9,11 @@ import "../../styles/shop-pickup-inspection.css";
 // INITIAL_PHOTOS state and capture/retake handlers below are kept as-is.
 const SHOW_PHOTO_CAPTURE = false;
 
+// Departure odometer reading — hidden for now, not deleted. odometerIn still
+// gets sent to the API (as 0) so the pickup can complete; flip this back on
+// once we want shop owners entering it again.
+const SHOW_ODOMETER_CAPTURE = false;
+
 const INITIAL_PHOTOS = [
   { key: "front", label: "Front Angle", captured: true },
   { key: "back", label: "Back Angle", captured: true },
@@ -53,7 +58,8 @@ export default function ShopPickupInspection() {
   }, [bookingId, token]);
 
   const capturedCount = photos.filter((p) => p.captured).length;
-  const allReady = Boolean(odometerIn) && Number(odometerIn) >= 0 && plateInput.trim().length > 0 && licenseVerified;
+  const odometerRequirementMet = !SHOW_ODOMETER_CAPTURE || (Boolean(odometerIn) && Number(odometerIn) >= 0);
+  const allReady = odometerRequirementMet && plateInput.trim().length > 0 && licenseVerified;
 
   function capturePhoto(key) {
     setPhotos((prev) => prev.map((p) => (p.key === key ? { ...p, captured: true } : p)));
@@ -71,7 +77,7 @@ export default function ShopPickupInspection() {
         method: "PATCH",
         headers: { Authorization: `Bearer ${token}` },
         body: JSON.stringify({
-          odometerIn: Number(odometerIn),
+          odometerIn: SHOW_ODOMETER_CAPTURE ? Number(odometerIn) : 0,
           plateVerified: plateInput.trim(),
           licenseVerified,
         }),
@@ -87,11 +93,12 @@ export default function ShopPickupInspection() {
   }
 
   const progressSteps = useMemo(
-    () => [
-      { label: "Driving License Verified", done: licenseVerified },
-      { label: "Departure Odometer Reading", done: Boolean(odometerIn) },
-      { label: "Number Plate Entered", done: plateInput.trim().length > 0 },
-    ],
+    () =>
+      [
+        { label: "Driving License Verified", done: licenseVerified },
+        SHOW_ODOMETER_CAPTURE ? { label: "Departure Odometer Reading", done: Boolean(odometerIn) } : null,
+        { label: "Number Plate Entered", done: plateInput.trim().length > 0 },
+      ].filter(Boolean),
     [licenseVerified, odometerIn, plateInput],
   );
 
@@ -213,36 +220,38 @@ export default function ShopPickupInspection() {
             </section>
           )}
 
-          {/* Step 2 */}
-          <section className="pk-card">
-            <div className="pk-step-head">
-              <div className="pk-step-head__left">
-                <span className="pk-step-num">2</span>
-                <div>
-                  <h2>Departure Odometer Reading</h2>
-                  <p className="pk-step-desc">Accurate departure kilometer is used for fair usage policy</p>
+          {/* Step 2 — hidden for now, kept for later */}
+          {SHOW_ODOMETER_CAPTURE && (
+            <section className="pk-card">
+              <div className="pk-step-head">
+                <div className="pk-step-head__left">
+                  <span className="pk-step-num">2</span>
+                  <div>
+                    <h2>Departure Odometer Reading</h2>
+                    <p className="pk-step-desc">Accurate departure kilometer is used for fair usage policy</p>
+                  </div>
                 </div>
+                <Icon name="gauge" size={20} color="#747686" />
               </div>
-              <Icon name="gauge" size={20} color="#747686" />
-            </div>
-            <div className="pk-field">
-              <label>Start Odometer KM</label>
-              <div className="pk-input-wrap">
-                <Icon name="send" size={16} color="#0034A8" />
-                <input type="number" min="0" placeholder="Enter reading from the dash" value={odometerIn} onChange={(e) => setOdometerIn(e.target.value)} />
+              <div className="pk-field">
+                <label>Start Odometer KM</label>
+                <div className="pk-input-wrap">
+                  <Icon name="send" size={16} color="#0034A8" />
+                  <input type="number" min="0" placeholder="Enter reading from the dash" value={odometerIn} onChange={(e) => setOdometerIn(e.target.value)} />
+                </div>
+                <p className="pk-hint">
+                  <Icon name="alert" size={13} color="#747686" />
+                  Read directly off the physical dash before customer departure
+                </p>
               </div>
-              <p className="pk-hint">
-                <Icon name="alert" size={13} color="#747686" />
-                Read directly off the physical dash before customer departure
-              </p>
-            </div>
-          </section>
+            </section>
+          )}
 
           {/* Step 3 */}
           <section className="pk-card">
             <div className="pk-step-head">
               <div className="pk-step-head__left">
-                <span className="pk-step-num">3</span>
+                <span className="pk-step-num">{SHOW_ODOMETER_CAPTURE ? 3 : 2}</span>
                 <div>
                   <h2>Number Plate</h2>
                   <p className="pk-step-desc">Enter the plate as read on the physical vehicle</p>

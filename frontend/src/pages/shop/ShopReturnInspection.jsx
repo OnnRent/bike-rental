@@ -12,6 +12,15 @@ const FREE_KM_PER_DAY = 125;
 // hours; beyond it, a full extra day is charged instead of stacking hours.
 const LATE_GRACE_HOURS = 3;
 
+// Mileage/fuel/checklist detail — hidden from the UI for now (not deleted,
+// we'll bring these back later). Km and fuel were never charged anyway, so
+// hiding them doesn't change what's billed — only the late-return charge
+// (Return Timestamp section below) stays live.
+const SHOW_MILEAGE_SUMMARY = false;
+const SHOW_FUEL_INSPECTION = false;
+const SHOW_SPEEDOMETER_CAPTURE = false;
+const SHOW_CHECKLIST = false;
+
 const CHECKLIST_ITEMS = [
   { key: "body", label: "Physical Body Inspection", note: "No new scratches or dents noted" },
   { key: "helmets", label: "Helmets Returned (2/2)", note: "Main rider + Pillion ISI marked helmets" },
@@ -125,13 +134,19 @@ export default function ShopReturnInspection() {
       ? `${lateHours.toFixed(1)} hrs late — hourly charge`
       : "Within Grace Window";
 
-  const canContinue = Number(endKm) > startKm && speedoCaptured && allChecked;
+  const odometerRequirementMet = !SHOW_SPEEDOMETER_CAPTURE || (Number(endKm) > startKm && speedoCaptured);
+  const checklistRequirementMet = !SHOW_CHECKLIST || allChecked;
+  const canContinue = odometerRequirementMet && checklistRequirementMet;
 
   function handleContinue() {
     if (!canContinue) return;
+    // Km/fuel/checklist inputs are hidden right now — fall back to harmless
+    // defaults (0 km traveled, no fuel shortfall, all-clear checklist) so the
+    // still-live late-return charge is the only thing that can be non-zero.
+    const odometerOut = SHOW_SPEEDOMETER_CAPTURE ? Number(endKm) : startKm;
     navigate(`/shop/bookings/${bookingId}/return/settlement`, {
       state: {
-        odometerOut: Number(endKm),
+        odometerOut,
         overageKm,
         overageFee,
         fuelOutPercent: fuelPercent,
@@ -164,7 +179,7 @@ export default function ShopReturnInspection() {
           </div>
           <div>
             <h1>Vehicle Return — Inspection &amp; Check-in</h1>
-            <p>Verify odometer, fuel level, and physical condition before closing this rental</p>
+            <p>Confirm the return time before closing this rental</p>
           </div>
         </div>
         <div className="pk-header__status">
@@ -211,163 +226,169 @@ export default function ShopReturnInspection() {
             </div>
           </section>
 
-          {/* Speedometer & end KM */}
-          <section className="pk-card">
-            <div className="pk-step-head">
-              <div className="pk-step-head__left">
-                <span className="pk-step-num">
-                  <Icon name="gauge" size={16} />
-                </span>
-                <div>
-                  <h2>Speedometer Reading</h2>
-                  <p className="pk-step-desc">Capture the dashboard odometer reading for verification</p>
-                </div>
-              </div>
-            </div>
-            <div className="pk-step3-grid">
-              <button
-                className={speedoCaptured ? "pk-capture-box pk-capture-box--done" : "pk-capture-box"}
-                onClick={() => setSpeedoCaptured((v) => !v)}
-              >
-                <Icon name="gauge" size={26} color={speedoCaptured ? "#869efd" : "#0034A8"} />
-                {speedoCaptured ? (
-                  <span className="pk-capture-box__badge">
-                    <Icon name="checkCircle" size={12} />
-                    Dash Verified
+          {/* Speedometer & end KM — hidden for now, kept for later */}
+          {SHOW_SPEEDOMETER_CAPTURE && (
+            <section className="pk-card">
+              <div className="pk-step-head">
+                <div className="pk-step-head__left">
+                  <span className="pk-step-num">
+                    <Icon name="gauge" size={16} />
                   </span>
-                ) : (
-                  <span className="pk-capture-box__cta">Tap to confirm</span>
-                )}
-              </button>
-              <div className="pk-field">
-                <label className="pk-field__label-row">
-                  <span>End KM (Manual entry)</span>
-                </label>
-                <div className="pk-input-wrap">
-                  <Icon name="send" size={16} color="#0034A8" />
-                  <input type="number" placeholder="Enter reading from the dash" value={endKm} onChange={(e) => setEndKm(e.target.value)} />
-                </div>
-                <p className="pk-hint">Read directly off the physical dash; validated against rental start reading</p>
-              </div>
-            </div>
-          </section>
-
-          {/* Mileage summary */}
-          <section className="pk-card">
-            <div className="pk-step-head">
-              <div className="pk-step-head__left">
-                <span className="pk-step-num">
-                  <Icon name="calculate" size={16} />
-                </span>
-                <div>
-                  <h2>Computed Mileage Summary</h2>
-                  <p className="pk-step-desc">Distance tracking against the contract's free-km quota</p>
-                </div>
-              </div>
-              {overageKm > 0 && (
-                <span className="rt-badge rt-badge--error">
-                  <Icon name="alert" size={13} />
-                  Overage Accrued
-                </span>
-              )}
-            </div>
-            <div className="rt-metric-grid">
-              <div className="rt-metric">
-                <span>Start KM (Pickup)</span>
-                <strong>{startKm.toLocaleString("en-IN")} km</strong>
-              </div>
-              <div className="rt-metric">
-                <span>End KM (Drop-off)</span>
-                <strong>{(Number(endKm) || 0).toLocaleString("en-IN")} km</strong>
-              </div>
-              <div className="rt-metric rt-metric--highlight">
-                <span>Total KM Traveled</span>
-                <strong>{kmTraveled.toLocaleString("en-IN")} km</strong>
-              </div>
-              <div className="rt-metric">
-                <span>Plan Free Limit</span>
-                <strong>{freeKmLimit} km</strong>
-              </div>
-            </div>
-            <div className="rt-bar-block">
-              <div className="rt-bar-block__top">
-                <span>
-                  Allowance Utilization ({kmTraveled} / {freeKmLimit} km)
-                </span>
-                <span className={overageKm > 0 ? "rt-bar-block__pct rt-bar-block__pct--error" : "rt-bar-block__pct"}>{utilizationPercent}% of Cap</span>
-              </div>
-              <div className="rt-bar">
-                <div className="rt-bar__fill" style={{ width: `${Math.min((kmTraveled / freeKmLimit) * 100, 100)}%` }} />
-                {overageKm > 0 && <div className="rt-bar__over" style={{ width: `${Math.min((overageKm / freeKmLimit) * 100, 30)}%` }} />}
-              </div>
-            </div>
-            {overageKm > 0 && (
-              <div className="rt-overage-box">
-                <Icon name="alert" size={20} color="#BA1A1A" />
-                <div>
-                  <p>{overageKm} Extra Kilometers Detected</p>
-                  <span>Unlimited km policy — shown for reference only, not charged.</span>
-                </div>
-              </div>
-            )}
-          </section>
-
-          {/* Fuel level */}
-          <section className="pk-card">
-            <div className="pk-step-head">
-              <div className="pk-step-head__left">
-                <span className="pk-step-num">
-                  <Icon name="fuel" size={16} />
-                </span>
-                <div>
-                  <h2>Fuel Level Inspection</h2>
-                  <p className="pk-step-desc">Compare pickup fuel state against the return reading</p>
-                </div>
-              </div>
-            </div>
-            <div className="rt-fuel-grid">
-              <div className="rt-fuel-gauge">
-                <span className="rt-fuel-gauge__value">{fuelPercent}%</span>
-                <span className="rt-fuel-gauge__label">Returned Fuel</span>
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  value={fuelPercent}
-                  onChange={(e) => setFuelPercent(Number(e.target.value))}
-                  className="rt-fuel-slider"
-                />
-                <div className="rt-fuel-gauge__ticks">
-                  <span>E</span>
-                  <span>1/2</span>
-                  <span>F</span>
-                </div>
-              </div>
-              <div className="rt-fuel-details">
-                <div className="rt-fuel-row">
-                  <span>
-                    <span className="rt-fuel-dot rt-fuel-dot--good" />
-                    Pickup Tank Status
-                  </span>
-                  <strong>{pickupFuelPercent}%</strong>
-                </div>
-                <div className="rt-fuel-row">
-                  <span>
-                    <span className="rt-fuel-dot rt-fuel-dot--primary" />
-                    Return Tank Status
-                  </span>
-                  <strong>{fuelPercent}%</strong>
-                </div>
-                <div className="rt-fuel-row rt-fuel-row--total">
-                  <span>Fuel Shortfall Recovery</span>
                   <div>
-                    <strong>{fuelShortfallPercent}%</strong>
-                    <span>{fuelFee > 0 ? `₹${fuelFee}.00 auto-appended` : "No charge"}</span>
+                    <h2>Speedometer Reading</h2>
+                    <p className="pk-step-desc">Capture the dashboard odometer reading for verification</p>
                   </div>
                 </div>
               </div>
-            </div>
-          </section>
+              <div className="pk-step3-grid">
+                <button
+                  className={speedoCaptured ? "pk-capture-box pk-capture-box--done" : "pk-capture-box"}
+                  onClick={() => setSpeedoCaptured((v) => !v)}
+                >
+                  <Icon name="gauge" size={26} color={speedoCaptured ? "#869efd" : "#0034A8"} />
+                  {speedoCaptured ? (
+                    <span className="pk-capture-box__badge">
+                      <Icon name="checkCircle" size={12} />
+                      Dash Verified
+                    </span>
+                  ) : (
+                    <span className="pk-capture-box__cta">Tap to confirm</span>
+                  )}
+                </button>
+                <div className="pk-field">
+                  <label className="pk-field__label-row">
+                    <span>End KM (Manual entry)</span>
+                  </label>
+                  <div className="pk-input-wrap">
+                    <Icon name="send" size={16} color="#0034A8" />
+                    <input type="number" placeholder="Enter reading from the dash" value={endKm} onChange={(e) => setEndKm(e.target.value)} />
+                  </div>
+                  <p className="pk-hint">Read directly off the physical dash; validated against rental start reading</p>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* Mileage summary — hidden for now, kept for later */}
+          {SHOW_MILEAGE_SUMMARY && (
+            <section className="pk-card">
+              <div className="pk-step-head">
+                <div className="pk-step-head__left">
+                  <span className="pk-step-num">
+                    <Icon name="calculate" size={16} />
+                  </span>
+                  <div>
+                    <h2>Computed Mileage Summary</h2>
+                    <p className="pk-step-desc">Distance tracking against the contract's free-km quota</p>
+                  </div>
+                </div>
+                {overageKm > 0 && (
+                  <span className="rt-badge rt-badge--error">
+                    <Icon name="alert" size={13} />
+                    Overage Accrued
+                  </span>
+                )}
+              </div>
+              <div className="rt-metric-grid">
+                <div className="rt-metric">
+                  <span>Start KM (Pickup)</span>
+                  <strong>{startKm.toLocaleString("en-IN")} km</strong>
+                </div>
+                <div className="rt-metric">
+                  <span>End KM (Drop-off)</span>
+                  <strong>{(Number(endKm) || 0).toLocaleString("en-IN")} km</strong>
+                </div>
+                <div className="rt-metric rt-metric--highlight">
+                  <span>Total KM Traveled</span>
+                  <strong>{kmTraveled.toLocaleString("en-IN")} km</strong>
+                </div>
+                <div className="rt-metric">
+                  <span>Plan Free Limit</span>
+                  <strong>{freeKmLimit} km</strong>
+                </div>
+              </div>
+              <div className="rt-bar-block">
+                <div className="rt-bar-block__top">
+                  <span>
+                    Allowance Utilization ({kmTraveled} / {freeKmLimit} km)
+                  </span>
+                  <span className={overageKm > 0 ? "rt-bar-block__pct rt-bar-block__pct--error" : "rt-bar-block__pct"}>{utilizationPercent}% of Cap</span>
+                </div>
+                <div className="rt-bar">
+                  <div className="rt-bar__fill" style={{ width: `${Math.min((kmTraveled / freeKmLimit) * 100, 100)}%` }} />
+                  {overageKm > 0 && <div className="rt-bar__over" style={{ width: `${Math.min((overageKm / freeKmLimit) * 100, 30)}%` }} />}
+                </div>
+              </div>
+              {overageKm > 0 && (
+                <div className="rt-overage-box">
+                  <Icon name="alert" size={20} color="#BA1A1A" />
+                  <div>
+                    <p>{overageKm} Extra Kilometers Detected</p>
+                    <span>Unlimited km policy — shown for reference only, not charged.</span>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Fuel level — hidden for now, kept for later */}
+          {SHOW_FUEL_INSPECTION && (
+            <section className="pk-card">
+              <div className="pk-step-head">
+                <div className="pk-step-head__left">
+                  <span className="pk-step-num">
+                    <Icon name="fuel" size={16} />
+                  </span>
+                  <div>
+                    <h2>Fuel Level Inspection</h2>
+                    <p className="pk-step-desc">Compare pickup fuel state against the return reading</p>
+                  </div>
+                </div>
+              </div>
+              <div className="rt-fuel-grid">
+                <div className="rt-fuel-gauge">
+                  <span className="rt-fuel-gauge__value">{fuelPercent}%</span>
+                  <span className="rt-fuel-gauge__label">Returned Fuel</span>
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={fuelPercent}
+                    onChange={(e) => setFuelPercent(Number(e.target.value))}
+                    className="rt-fuel-slider"
+                  />
+                  <div className="rt-fuel-gauge__ticks">
+                    <span>E</span>
+                    <span>1/2</span>
+                    <span>F</span>
+                  </div>
+                </div>
+                <div className="rt-fuel-details">
+                  <div className="rt-fuel-row">
+                    <span>
+                      <span className="rt-fuel-dot rt-fuel-dot--good" />
+                      Pickup Tank Status
+                    </span>
+                    <strong>{pickupFuelPercent}%</strong>
+                  </div>
+                  <div className="rt-fuel-row">
+                    <span>
+                      <span className="rt-fuel-dot rt-fuel-dot--primary" />
+                      Return Tank Status
+                    </span>
+                    <strong>{fuelPercent}%</strong>
+                  </div>
+                  <div className="rt-fuel-row rt-fuel-row--total">
+                    <span>Fuel Shortfall Recovery</span>
+                    <div>
+                      <strong>{fuelShortfallPercent}%</strong>
+                      <span>{fuelFee > 0 ? `₹${fuelFee}.00 auto-appended` : "No charge"}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
         </div>
 
         <div className="pk-col-right">
@@ -394,25 +415,29 @@ export default function ShopReturnInspection() {
               </div>
             </div>
 
-            <div className="rt-checklist-head">
-              <span>Physical Inspection</span>
-              <span className={allChecked ? "rt-checklist-head__status rt-checklist-head__status--good" : "rt-checklist-head__status"}>
-                <Icon name={allChecked ? "checkCircle" : "clock"} size={13} />
-                {checkedCount}/{CHECKLIST_ITEMS.length} Passed
-              </span>
-            </div>
-            <div className="rt-checklist">
-              {CHECKLIST_ITEMS.map((item, i) => (
-                <label className="rt-checklist-row" key={item.key}>
-                  <input type="checkbox" checked={checklist[i]} onChange={() => toggleCheck(i)} />
-                  <div>
-                    <span>{item.label}</span>
-                    <span>{item.note}</span>
-                  </div>
-                  {checklist[i] && <Icon name="check" size={16} color="#004C1D" />}
-                </label>
-              ))}
-            </div>
+            {SHOW_CHECKLIST && (
+              <>
+                <div className="rt-checklist-head">
+                  <span>Physical Inspection</span>
+                  <span className={allChecked ? "rt-checklist-head__status rt-checklist-head__status--good" : "rt-checklist-head__status"}>
+                    <Icon name={allChecked ? "checkCircle" : "clock"} size={13} />
+                    {checkedCount}/{CHECKLIST_ITEMS.length} Passed
+                  </span>
+                </div>
+                <div className="rt-checklist">
+                  {CHECKLIST_ITEMS.map((item, i) => (
+                    <label className="rt-checklist-row" key={item.key}>
+                      <input type="checkbox" checked={checklist[i]} onChange={() => toggleCheck(i)} />
+                      <div>
+                        <span>{item.label}</span>
+                        <span>{item.note}</span>
+                      </div>
+                      {checklist[i] && <Icon name="check" size={16} color="#004C1D" />}
+                    </label>
+                  ))}
+                </div>
+              </>
+            )}
 
             {!canContinue && <p className="pk-summary-note">Complete the checklist and confirm KM/speedometer to continue.</p>}
           </section>
@@ -422,7 +447,11 @@ export default function ShopReturnInspection() {
       <div className="pk-sticky-bar">
         <div className="pk-sticky-bar__left">
           <span className="pk-sticky-bar__label">RETURN INSPECTION</span>
-          <span className="pk-sticky-bar__title">{checkedCount + (speedoCaptured ? 1 : 0)} of {CHECKLIST_ITEMS.length + 1} checks complete</span>
+          <span className="pk-sticky-bar__title">
+            {SHOW_CHECKLIST || SHOW_SPEEDOMETER_CAPTURE
+              ? `${checkedCount + (speedoCaptured ? 1 : 0)} of ${CHECKLIST_ITEMS.length + 1} checks complete`
+              : "Ready to close out"}
+          </span>
         </div>
         <div className="pk-sticky-bar__actions">
           <Link className="pk-back-btn" to={`/shop/bookings/${bookingId}`} state={{ status: "Active" }}>
