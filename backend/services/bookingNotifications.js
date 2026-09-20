@@ -1,9 +1,9 @@
 const nodemailer = require("nodemailer");
-const twilio = require("twilio");
 const User = require("../models/User");
 const { buildBookingPdf } = require("./bookingPdf");
+const { isMsg91Configured, sendBookingConfirmationSms: sendMsg91BookingSms } = require("./msg91");
 
-// Both clients are built lazily, the same way the Razorpay client is in
+// The mail client is built lazily, the same way the Razorpay client is in
 // bookingController — missing credentials must never crash the server, only
 // skip the send (logged clearly) until real creds are added to .env.
 let mailTransporter = null;
@@ -18,15 +18,6 @@ function getMailTransporter() {
     });
   }
   return mailTransporter;
-}
-
-let twilioClient = null;
-function getTwilioClient() {
-  if (!process.env.TWILIO_ACCOUNT_SID || !process.env.TWILIO_AUTH_TOKEN || !process.env.TWILIO_PHONE_NUMBER) return null;
-  if (!twilioClient) {
-    twilioClient = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
-  }
-  return twilioClient;
 }
 
 function formatDateTime(value) {
@@ -87,21 +78,22 @@ async function sendBookingConfirmationEmail(booking, user) {
 }
 
 async function sendBookingConfirmationSms(booking) {
-  const client = getTwilioClient();
   const bookingRef = booking._id.toString().slice(-6).toUpperCase();
-  const body =
-    `ONNRENT: Booking confirmed! ${booking.vehicleSnapshot.name} at ${booking.shopSnapshot.shopName} on ${formatDateTime(booking.pickupAt)}. ` +
-    `Pickup OTP: ${booking.pickupOtp || "----"}. Ref #${bookingRef}.`;
 
-  if (!client) {
-    console.log(`[notify] Twilio not configured — would SMS ${booking.userSnapshot.phone}: ${body}`);
+  if (!isMsg91Configured()) {
+    console.log(`[notify] MSG91 not configured — would SMS ${booking.userSnapshot.phone} for booking ${booking._id}`);
     return;
   }
 
-  await client.messages.create({
-    from: process.env.TWILIO_PHONE_NUMBER,
-    to: `+91${booking.userSnapshot.phone}`,
-    body,
+  // Variable names (VEHICLE, SHOP, PICKUP, OTP, REF) must exactly match the
+  // variables configured for MSG91_BOOKING_TEMPLATE_ID on the MSG91/DLT
+  // dashboard.
+  await sendMsg91BookingSms(booking.userSnapshot.phone, {
+    VEHICLE: booking.vehicleSnapshot.name,
+    SHOP: booking.shopSnapshot.shopName,
+    PICKUP: formatDateTime(booking.pickupAt),
+    OTP: booking.pickupOtp || "----",
+    REF: bookingRef,
   });
 }
 

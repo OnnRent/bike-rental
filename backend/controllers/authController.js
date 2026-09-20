@@ -1,6 +1,7 @@
 const redis = require("../config/redis");
 const User = require("../models/User");
 const { signAccessToken, signRefreshToken } = require("../utils/jwt");
+const { isMsg91Configured, sendOtpSms } = require("../services/msg91");
 const {
   OTP_TTL_SECONDS,
   OTP_MAX_ATTEMPTS,
@@ -34,32 +35,42 @@ async function requestOtp(req, res, next) {
       return res.status(422).json({ code: "INVALID_PHONE", message: "Enter a valid 10-digit mobile number" });
     }
 
-    const cooldown = await redis.ttl(cooldownKey(phone));
-    if (cooldown > 0) {
-      return res.status(429).json({
-        code: "RESEND_TOO_SOON",
-        message: `Please wait ${cooldown}s before requesting another OTP`,
-      });
-    }
+    // Cooldown/send-rate limits exist to protect the real SMS provider from
+    // abuse. With MSG91 disabled there's no SMS being sent, so these limits
+    // only get in the way of repeated logins/tests — skip them until
+    // MSG91_ENABLED=true.
+    if (isMsg91Configured()) {
+      const cooldown = await redis.ttl(cooldownKey(phone));
+      if (cooldown > 0) {
+        return res.status(429).json({
+          code: "RESEND_TOO_SOON",
+          message: `Please wait ${cooldown}s before requesting another OTP`,
+        });
+      }
 
-    const sends = await redis.incr(sendsKey(phone));
-    if (sends === 1) await redis.expire(sendsKey(phone), OTP_SEND_WINDOW_SECONDS);
-    if (sends > OTP_MAX_SENDS) {
-      return res.status(429).json({ code: "TOO_MANY_REQUESTS", message: "Too many OTP requests. Try again later." });
+      const sends = await redis.incr(sendsKey(phone));
+      if (sends === 1) await redis.expire(sendsKey(phone), OTP_SEND_WINDOW_SECONDS);
+      if (sends > OTP_MAX_SENDS) {
+        return res.status(429).json({ code: "TOO_MANY_REQUESTS", message: "Too many OTP requests. Try again later." });
+      }
     }
 
     const otp = generateOtp();
     await redis.set(otpKey(phone), hashOtp(otp), { ex: OTP_TTL_SECONDS });
     await redis.del(attemptsKey(phone));
-    await redis.set(cooldownKey(phone), "1", { ex: OTP_RESEND_COOLDOWN_SECONDS });
+    if (isMsg91Configured()) {
+      await redis.set(cooldownKey(phone), "1", { ex: OTP_RESEND_COOLDOWN_SECONDS });
+    }
 
-    // No SMS provider wired up yet — log the OTP for local testing.
-    console.log(`[OTP] ${phone} -> ${otp}`);
-
-    // Always returned for now — no real SMS provider is wired up yet, so this
-    // is the only way to complete login until MSG91/Twilio is integrated.
-    const devPayload = { otp };
-    res.json({ message: "OTP sent", ...devPayload });
+    if (isMsg91Configured()) {
+      await sendOtpSms(phone, otp);
+      res.json({ message: "OTP sent" });
+    } else {
+      // No MSG91 credentials configured — log the OTP for local testing and
+      // return it in the response so login can still be completed in dev.
+      console.log(`[OTP] ${phone} -> ${otp}`);
+      res.json({ message: "OTP sent", otp });
+    }
   } catch (err) {
     next(err);
   }
@@ -72,25 +83,33 @@ async function verifyOtp(req, res, next) {
       return res.status(422).json({ code: "INVALID_INPUT", message: "phone and otp are required" });
     }
 
-    const attempts = await redis.incr(attemptsKey(phone));
-    if (attempts === 1) await redis.expire(attemptsKey(phone), OTP_TTL_SECONDS);
-    if (attempts > OTP_MAX_ATTEMPTS) {
+    if (isMsg91Configured()) {
+      const attempts = await redis.incr(attemptsKey(phone));
+      if (attempts === 1) await redis.expire(attemptsKey(phone), OTP_TTL_SECONDS);
+      if (attempts > OTP_MAX_ATTEMPTS) {
+        await redis.del(otpKey(phone));
+        return res.status(429).json({ code: "TOO_MANY_ATTEMPTS", message: "Too many attempts. Request a new OTP." });
+      }
+
+      const storedHash = await redis.get(otpKey(phone));
+      if (!storedHash || !matchesHash(otp, storedHash)) {
+        const attemptsLeft = Math.max(OTP_MAX_ATTEMPTS - attempts, 0);
+        return res.status(401).json({
+          code: "INVALID_OTP",
+          message: storedHash ? `Invalid OTP. ${attemptsLeft} attempts left` : "OTP expired or not requested",
+          attemptsLeft,
+        });
+      }
+
       await redis.del(otpKey(phone));
-      return res.status(429).json({ code: "TOO_MANY_ATTEMPTS", message: "Too many attempts. Request a new OTP." });
+      await redis.del(attemptsKey(phone));
+    } else {
+      // MSG91 disabled (no real SMS provider live yet) — skip verification so
+      // the login flow isn't blocked. Any code typed into the (unchanged) OTP
+      // screen is accepted. Strict verification resumes automatically the
+      // moment MSG91_ENABLED=true.
+      console.log(`[OTP] MSG91 disabled — skipping verification for ${phone}`);
     }
-
-    const storedHash = await redis.get(otpKey(phone));
-    if (!storedHash || !matchesHash(otp, storedHash)) {
-      const attemptsLeft = Math.max(OTP_MAX_ATTEMPTS - attempts, 0);
-      return res.status(401).json({
-        code: "INVALID_OTP",
-        message: storedHash ? `Invalid OTP. ${attemptsLeft} attempts left` : "OTP expired or not requested",
-        attemptsLeft,
-      });
-    }
-
-    await redis.del(otpKey(phone));
-    await redis.del(attemptsKey(phone));
 
     let user = await User.findOne({ phone });
     if (!user) {

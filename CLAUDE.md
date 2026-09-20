@@ -14,7 +14,7 @@ Two-wheeler (bike & scooter) rental marketplace, India-first. Three apps: **User
 - **Database:** MongoDB 7 (Atlas replica set). Mongoose everywhere except the booking-availability update, which uses the native driver / a raw `findOneAndUpdate`. JSON-schema validation on every collection.
 - **Cache / jobs:** Redis + BullMQ (SMS, webhook retry, hold expiry, rollups, image resize).
 - **Storage:** S3 + CloudFront; presigned uploads; `sharp` worker.
-- **Integrations:** Razorpay (Node SDK, hosted checkout, webhooks), MSG91/Twilio for OTP SMS, DigiLocker for Aadhaar + DL, Google Maps.
+- **Integrations:** Razorpay (Node SDK, hosted checkout, webhooks), MSG91 (Flow/template API) for OTP + transactional SMS, DigiLocker for Aadhaar + DL, Google Maps.
 
 ## Non-negotiable rules (from HLD)
 1. **Double-booking is prevented by a single atomic `findOneAndUpdate` on `fleetVehicles`** — filter asserts no overlapping `bookedIntervals`, update `$push`es the new interval — inside a replica-set transaction together with the booking insert and the outbox insert. Never read-then-write. Never `save()` for this path. See HLD §4.

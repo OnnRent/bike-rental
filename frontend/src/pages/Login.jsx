@@ -9,6 +9,12 @@ import "../styles/login.css";
 const PHONE_REGEX = /^[6-9]\d{9}$/;
 const RESEND_COOLDOWN_SECONDS = 30;
 
+// OTP verification is disabled for now (no SMS provider live yet — see
+// backend/services/msg91.js MSG91_ENABLED). Skip straight past the OTP
+// screen after phone entry instead of making the user click through it.
+// Flip this back to false once MSG91_ENABLED=true in the backend.
+const SKIP_OTP_SCREEN = true;
+
 function BrandPanelPhone() {
   return (
     <div className="brand-panel">
@@ -170,6 +176,15 @@ export default function Login() {
         method: "POST",
         body: JSON.stringify({ phone }),
       });
+
+      if (SKIP_OTP_SCREEN) {
+        // No SMS provider live yet — the backend accepts any code while
+        // MSG91 is disabled, so log in directly instead of showing the OTP
+        // screen.
+        await verifyOtp("000000");
+        return;
+      }
+
       setDevOtp(res?.otp ?? null);
       setOtpDigits(Array(6).fill(""));
       setStep("otp");

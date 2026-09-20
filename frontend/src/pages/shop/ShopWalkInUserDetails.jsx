@@ -45,11 +45,15 @@ export default function ShopWalkInUserDetails() {
   const canSend = phoneDigits.length === 10 && name.trim().length > 0;
 
   function handleSendOtp() {
+    // OTP verification is disabled for now (no SMS provider live yet) — go
+    // straight to payment instead of the OTP screen. The OTP screen/route
+    // stays in place, just skipped here; re-point this at
+    // "/shop/walkin/otp" once verification is back on.
     if (!canSend) return;
     setSending(true);
     setTimeout(() => {
       setSending(false);
-      navigate("/shop/walkin/otp", { state: { vehicle, pickupAt, returnAt, userMode, phone, name } });
+      navigate("/shop/walkin/payment", { state: { vehicle, pickupAt, returnAt, userMode, phone, name } });
     }, 800);
   }
 
