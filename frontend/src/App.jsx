@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { Analytics } from "@vercel/analytics/react";
 import Home from "./pages/Home";
 import SearchResults from "./pages/SearchResults";
 import VehicleDetails from "./pages/VehicleDetails";
@@ -71,6 +72,7 @@ function App() {
           <Route path="analytics" element={<ShopAnalytics />} />
         </Route>
       </Routes>
+      <Analytics />
     </BrowserRouter>
   );
 }
