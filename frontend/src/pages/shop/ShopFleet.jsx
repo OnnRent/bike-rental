@@ -97,6 +97,7 @@ export default function ShopFleet() {
           deposit: v.deposit,
           quantity: v.quantity,
           minDurationHours: v.minDurationHours,
+          extraKmRate: v.extraKmRate,
         },
       },
     });

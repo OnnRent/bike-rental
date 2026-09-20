@@ -4,7 +4,7 @@ import { apiFetch } from "../../services/api";
 import { Icon } from "../../components/Icon";
 import "../../styles/shop-fleet-add.css";
 
-const emptyForm = { dailyRate: "", deposit: "", quantity: "1", minDuration: "4" };
+const emptyForm = { dailyRate: "", deposit: "", quantity: "1", minDuration: "4", extraKmRate: "" };
 
 export default function ShopFleetSetCharges() {
   const navigate = useNavigate();
@@ -21,6 +21,7 @@ export default function ShopFleetSetCharges() {
           deposit: String(vehicle.initial.deposit ?? ""),
           quantity: String(vehicle.initial.quantity ?? "1"),
           minDuration: String(vehicle.initial.minDurationHours ?? "4"),
+          extraKmRate: String(vehicle.initial.extraKmRate ?? ""),
         }
       : emptyForm,
   );
@@ -37,6 +38,7 @@ export default function ShopFleetSetCharges() {
     if (!form.dailyRate || Number(form.dailyRate) <= 0) return setFormError("Enter a valid daily rental rate.");
     if (!form.deposit || Number(form.deposit) < 0) return setFormError("Enter a valid security deposit.");
     if (!form.quantity || Number(form.quantity) < 1) return setFormError("Enter at least 1 unit.");
+    if (form.extraKmRate && Number(form.extraKmRate) < 0) return setFormError("Enter a valid extra km charge.");
 
     setFormError(null);
     setSaving(true);
@@ -49,6 +51,7 @@ export default function ShopFleetSetCharges() {
           deposit: Number(form.deposit),
           quantity: Number(form.quantity),
           minDurationHours: Number(form.minDuration) || 4,
+          extraKmRate: Number(form.extraKmRate) || 0,
         }),
       });
       navigate("/shop/fleet");
@@ -156,6 +159,19 @@ export default function ShopFleetSetCharges() {
             <div className="fa-input-wrap">
               <Icon name="clock" size={16} />
               <input type="number" min="1" value={form.minDuration} onChange={(e) => update("minDuration", e.target.value)} />
+            </div>
+          </div>
+          <div>
+            <label>Extra KM Charge (₹/km)</label>
+            <div className="fa-input-wrap">
+              <Icon name="database" size={16} />
+              <input
+                type="number"
+                min="0"
+                placeholder="e.g. 5"
+                value={form.extraKmRate}
+                onChange={(e) => update("extraKmRate", e.target.value)}
+              />
             </div>
           </div>
         </div>

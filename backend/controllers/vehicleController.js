@@ -194,6 +194,7 @@ async function getMyFleet(req, res, next) {
         weeklyDiscount: listing?.weeklyDiscount ?? 0,
         deposit: listing?.deposit ?? 0,
         minDurationHours: listing?.minDurationHours ?? 4,
+        extraKmRate: listing?.extraKmRate ?? 0,
         addedAt: listing?.addedAt ?? v.createdAt,
       };
     });
@@ -328,6 +329,7 @@ async function searchVehicles(req, res, next) {
           weeklyDiscount: listing.weeklyDiscount,
           deposit: listing.deposit,
           minDurationHours: listing.minDurationHours,
+          extraKmRate: listing.extraKmRate,
           totalUnits: listing.quantity,
           availableUnits, // 0 means sold out for this window — still included, never dropped
           shopName: shop.shopName,
@@ -450,6 +452,11 @@ async function addShopListing(req, res, next) {
       return res.status(422).json({ code: "INVALID_DURATION", message: "minDurationHours must be at least 1" });
     }
 
+    const extraKmRate = req.body.extraKmRate !== undefined ? Number(req.body.extraKmRate) : 0;
+    if (!Number.isFinite(extraKmRate) || extraKmRate < 0) {
+      return res.status(422).json({ code: "INVALID_EXTRA_KM_RATE", message: "extraKmRate must be a non-negative number" });
+    }
+
     const resolved = await resolveShopIdForRequest(req, req.body.shopId);
     if (resolved.error) return res.status(422).json(resolved.error);
 
@@ -460,6 +467,7 @@ async function addShopListing(req, res, next) {
       existing.weeklyDiscount = weeklyDiscount;
       existing.deposit = deposit;
       existing.minDurationHours = minDurationHours;
+      existing.extraKmRate = extraKmRate;
       existing.addedAt = new Date();
     } else {
       vehicle.shops.push({
@@ -469,6 +477,7 @@ async function addShopListing(req, res, next) {
         weeklyDiscount,
         deposit,
         minDurationHours,
+        extraKmRate,
         addedAt: new Date(),
       });
     }

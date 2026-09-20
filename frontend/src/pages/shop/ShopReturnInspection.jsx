@@ -1,47 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { apiFetch } from "../../services/api";
 import { Icon } from "../../components/Icon";
 import "../../styles/shop-pickup-inspection.css";
 import "../../styles/shop-return-flow.css";
 
-const BOOKING = {
-  renter: "Kurnia Lee",
-  phone: "+91 98234 11092",
-  vehicle: "Honda Activa 6G",
-  vehicleSpec: "109.51cc • CVT Automatic • 2023",
-  plate: "GA 07 AB 2026",
-  startKm: 14210,
-  scheduledDropoff: "26 Oct 2026, 10:00 AM",
-  freeKmLimit: 250,
-  overageRatePerKm: 8,
-  pickupFuelPercent: 100,
-  fuelRatePerPercent: 6.33,
-  tankNote: "5.3L tank",
-  // Unlimited km / no fuel charge policy: dailyRate + extraHourRate drive the
-  // late-return charge only (see LATE_GRACE_HOURS below).
-  dailyRate: 450,
-};
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+// Matches the backend's free-km allowance (bookingController.completeReturn):
+// days * 125, where days = ceil(duration in hours / 24), minimum 1 day.
+const FREE_KM_PER_DAY = 125;
 // Delay past the scheduled drop-off is charged per hour up to this many
 // hours; beyond it, a full extra day is charged instead of stacking hours.
 const LATE_GRACE_HOURS = 3;
-const EXTRA_HOUR_RATE = Math.round(BOOKING.dailyRate / 24);
-
-// Parses the "26 Oct 2026, 10:00 AM" display format used by both the
-// scheduled drop-off and the editable check-in timestamp, so lateness can be
-// computed from whatever the shop owner has on screen (including manual
-// dispute-resolution edits to the timestamp field).
-function parseDisplayDateTime(str) {
-  const m = String(str || "").match(/^(\d{1,2}) (\w{3}) (\d{4}), (\d{1,2}):(\d{2}) (AM|PM)$/);
-  if (!m) return null;
-  const [, d, mon, y, h, min, period] = m;
-  const monthIdx = MONTHS.indexOf(mon);
-  if (monthIdx === -1) return null;
-  let hour24 = Number(h) % 12;
-  if (period === "PM") hour24 += 12;
-  return new Date(Number(y), monthIdx, Number(d), hour24, Number(min));
-}
 
 const CHECKLIST_ITEMS = [
   { key: "body", label: "Physical Body Inspection", note: "No new scratches or dents noted" },
@@ -50,15 +19,50 @@ const CHECKLIST_ITEMS = [
   { key: "toll", label: "Challan & Toll Geofence Check", note: "0 active traffic penalties reported" },
 ];
 
+function formatDateTimeLocal(date) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function formatDisplay(date) {
+  return date.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true });
+}
+
 export default function ShopReturnInspection() {
   const navigate = useNavigate();
   const { bookingId } = useParams();
+  const token = localStorage.getItem("accessToken");
 
-  const [timestamp, setTimestamp] = useState("26 Oct 2026, 09:30 AM");
+  const [booking, setBooking] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+
+  const [timestamp, setTimestamp] = useState(() => formatDateTimeLocal(new Date()));
   const [speedoCaptured, setSpeedoCaptured] = useState(true);
-  const [endKm, setEndKm] = useState("14480");
-  const [fuelPercent, setFuelPercent] = useState(85);
+  const [endKm, setEndKm] = useState("");
+  const [fuelPercent, setFuelPercent] = useState(100);
   const [checklist, setChecklist] = useState(CHECKLIST_ITEMS.map(() => true));
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setLoadError(null);
+    apiFetch(`/bookings/${bookingId}`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((data) => {
+        if (cancelled) return;
+        setBooking(data);
+        if (Number.isFinite(data.pickup?.fuelInPercent)) setFuelPercent(data.pickup.fuelInPercent);
+      })
+      .catch((err) => {
+        if (!cancelled) setLoadError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [bookingId, token]);
 
   const allChecked = checklist.every(Boolean);
   const checkedCount = checklist.filter(Boolean).length;
@@ -67,47 +71,75 @@ export default function ShopReturnInspection() {
     setChecklist((c) => c.map((v, idx) => (idx === i ? !v : v)));
   }
 
-  const kmTraveled = Math.max(0, Number(endKm) - BOOKING.startKm) || 0;
-  const overageKm = Math.max(0, kmTraveled - BOOKING.freeKmLimit);
-  // Unlimited km on every plan — overage is still shown for the shop owner's
-  // reference, but it's never charged.
-  const overageFee = 0;
-  const utilizationPercent = Math.min(Math.round((kmTraveled / BOOKING.freeKmLimit) * 100), 999);
+  if (loading) {
+    return (
+      <div className="pk-page">
+        <div className="pk-card">Loading booking...</div>
+      </div>
+    );
+  }
+  if (loadError || !booking) {
+    return (
+      <div className="pk-page">
+        <div className="pk-card">{loadError || "Booking not found"}</div>
+      </div>
+    );
+  }
 
-  const fuelShortfallPercent = Math.max(0, BOOKING.pickupFuelPercent - fuelPercent);
-  // No fuel charge — shortfall is still shown for reference, never charged.
+  const renter = booking.userSnapshot?.name || "—";
+  const phone = booking.userSnapshot?.phone || "—";
+  const vehicleName = booking.vehicleSnapshot?.name || "—";
+  const vehicleSpec = [booking.vehicleSnapshot?.spec, booking.vehicleSnapshot?.transmission].filter(Boolean).join(" • ");
+  const plate = booking.vehicleSnapshot?.plate || "—";
+  const startKm = booking.pickup?.odometerIn ?? 0;
+  const pickupFuelPercent = Number.isFinite(booking.pickup?.fuelInPercent) ? booking.pickup.fuelInPercent : 100;
+  const dailyRate = booking.pricing?.dailyRate || 0;
+  const extraKmRate = booking.pricing?.extraKmRate || 0;
+  const scheduledDropoff = new Date(booking.returnAt);
+
+  const days = Math.max(1, Math.ceil((new Date(booking.returnAt) - new Date(booking.pickupAt)) / (1000 * 60 * 60 * 24)));
+  const freeKmLimit = days * FREE_KM_PER_DAY;
+
+  const kmTraveled = Math.max(0, Number(endKm) - startKm) || 0;
+  const overageKm = Math.max(0, kmTraveled - freeKmLimit);
+  const overageFee = overageKm * extraKmRate;
+  const utilizationPercent = freeKmLimit > 0 ? Math.min(Math.round((kmTraveled / freeKmLimit) * 100), 999) : 0;
+
+  const fuelShortfallPercent = Math.max(0, pickupFuelPercent - fuelPercent);
+  // No fuel charge policy — shortfall is still shown for reference, never charged.
   const fuelFee = 0;
 
   // Late-return charge: on time or within LATE_GRACE_HOURS -> hourly rate;
   // beyond that -> a full extra day instead of stacking hourly charges.
-  const scheduledDate = parseDisplayDateTime(BOOKING.scheduledDropoff);
-  const actualDate = parseDisplayDateTime(timestamp);
-  const lateMs = scheduledDate && actualDate ? actualDate - scheduledDate : 0;
+  const extraHourRate = Math.round(dailyRate / 24);
+  const actualDate = timestamp ? new Date(timestamp) : null;
+  const lateMs = actualDate ? actualDate - scheduledDropoff : 0;
   const lateHours = Math.max(0, lateMs / (1000 * 60 * 60));
   const isOverGrace = lateHours > LATE_GRACE_HOURS;
   const lateHoursBilled = isOverGrace ? 0 : Math.ceil(lateHours);
-  const lateFee = isOverGrace ? BOOKING.dailyRate : lateHoursBilled * EXTRA_HOUR_RATE;
+  const lateFee = isOverGrace ? dailyRate : lateHoursBilled * extraHourRate;
   const lateStatusLabel = isOverGrace
     ? `${lateHours.toFixed(1)} hrs late — full day charged`
     : lateHours > 0
       ? `${lateHours.toFixed(1)} hrs late — hourly charge`
       : "Within Grace Window";
 
-  const canContinue = Number(endKm) > BOOKING.startKm && speedoCaptured && allChecked;
+  const canContinue = Number(endKm) > startKm && speedoCaptured && allChecked;
 
   function handleContinue() {
     if (!canContinue) return;
     navigate(`/shop/bookings/${bookingId}/return/settlement`, {
       state: {
-        endKm: Number(endKm),
+        odometerOut: Number(endKm),
         overageKm,
         overageFee,
+        fuelOutPercent: fuelPercent,
         fuelShortfallPercent,
         fuelFee,
-        timestamp,
         lateHours,
         lateFee,
         lateStatusLabel,
+        checklist: CHECKLIST_ITEMS.map((item, i) => ({ label: item.label, checked: checklist[i] })),
       },
     });
   }
@@ -118,7 +150,7 @@ export default function ShopReturnInspection() {
         <Link to="/shop/bookings">Bookings</Link>
         <Icon name="chevronRight" size={14} />
         <Link to={`/shop/bookings/${bookingId}`} state={{ status: "Active" }} className="pk-breadcrumb__chip">
-          #{bookingId} ({BOOKING.renter})
+          #{bookingId.slice(-6).toUpperCase()} ({renter})
         </Link>
         <Icon name="chevronRight" size={14} />
         <span className="pk-breadcrumb__current">Vehicle Return</span>
@@ -158,14 +190,14 @@ export default function ShopReturnInspection() {
                 <label>Check-in Date &amp; Time</label>
                 <div className="pk-input-wrap">
                   <Icon name="clock" size={18} color="#0034A8" />
-                  <input type="text" value={timestamp} onChange={(e) => setTimestamp(e.target.value)} />
+                  <input type="datetime-local" value={timestamp} onChange={(e) => setTimestamp(e.target.value)} />
                 </div>
                 <p className="pk-hint">Editable for manual dispute resolution</p>
               </div>
               <div className="rt-schedule-box">
                 <div>
                   <span>Scheduled Drop-off</span>
-                  <span>{BOOKING.scheduledDropoff}</span>
+                  <span>{formatDisplay(scheduledDropoff)}</span>
                 </div>
                 <div>
                   <span>Status</span>
@@ -186,11 +218,10 @@ export default function ShopReturnInspection() {
                   <Icon name="gauge" size={16} />
                 </span>
                 <div>
-                  <h2>Speedometer &amp; Digital OCR</h2>
+                  <h2>Speedometer Reading</h2>
                   <p className="pk-step-desc">Capture the dashboard odometer reading for verification</p>
                 </div>
               </div>
-              <span className="pk-progress-badge">OCR Confidence 99.4%</span>
             </div>
             <div className="pk-step3-grid">
               <button
@@ -201,22 +232,21 @@ export default function ShopReturnInspection() {
                 {speedoCaptured ? (
                   <span className="pk-capture-box__badge">
                     <Icon name="checkCircle" size={12} />
-                    Dash Captured
+                    Dash Verified
                   </span>
                 ) : (
-                  <span className="pk-capture-box__cta">Tap to capture</span>
+                  <span className="pk-capture-box__cta">Tap to confirm</span>
                 )}
               </button>
               <div className="pk-field">
                 <label className="pk-field__label-row">
-                  <span>End KM (Manual / Scanner)</span>
-                  <span className="pk-ocr-badge">OCR: {endKm}</span>
+                  <span>End KM (Manual entry)</span>
                 </label>
                 <div className="pk-input-wrap">
                   <Icon name="send" size={16} color="#0034A8" />
-                  <input type="number" value={endKm} onChange={(e) => setEndKm(e.target.value)} />
+                  <input type="number" placeholder="Enter reading from the dash" value={endKm} onChange={(e) => setEndKm(e.target.value)} />
                 </div>
-                <p className="pk-hint">Synced with scooter BLE dongle hardware; validated against rental start reading</p>
+                <p className="pk-hint">Read directly off the physical dash; validated against rental start reading</p>
               </div>
             </div>
           </section>
@@ -243,7 +273,7 @@ export default function ShopReturnInspection() {
             <div className="rt-metric-grid">
               <div className="rt-metric">
                 <span>Start KM (Pickup)</span>
-                <strong>{BOOKING.startKm.toLocaleString("en-IN")} km</strong>
+                <strong>{startKm.toLocaleString("en-IN")} km</strong>
               </div>
               <div className="rt-metric">
                 <span>End KM (Drop-off)</span>
@@ -255,19 +285,19 @@ export default function ShopReturnInspection() {
               </div>
               <div className="rt-metric">
                 <span>Plan Free Limit</span>
-                <strong>{BOOKING.freeKmLimit} km</strong>
+                <strong>{freeKmLimit} km</strong>
               </div>
             </div>
             <div className="rt-bar-block">
               <div className="rt-bar-block__top">
                 <span>
-                  Allowance Utilization ({kmTraveled} / {BOOKING.freeKmLimit} km)
+                  Allowance Utilization ({kmTraveled} / {freeKmLimit} km)
                 </span>
                 <span className={overageKm > 0 ? "rt-bar-block__pct rt-bar-block__pct--error" : "rt-bar-block__pct"}>{utilizationPercent}% of Cap</span>
               </div>
               <div className="rt-bar">
-                <div className="rt-bar__fill" style={{ width: `${Math.min((kmTraveled / BOOKING.freeKmLimit) * 100, 100)}%` }} />
-                {overageKm > 0 && <div className="rt-bar__over" style={{ width: `${Math.min((overageKm / BOOKING.freeKmLimit) * 100, 30)}%` }} />}
+                <div className="rt-bar__fill" style={{ width: `${Math.min((kmTraveled / freeKmLimit) * 100, 100)}%` }} />
+                {overageKm > 0 && <div className="rt-bar__over" style={{ width: `${Math.min((overageKm / freeKmLimit) * 100, 30)}%` }} />}
               </div>
             </div>
             {overageKm > 0 && (
@@ -276,10 +306,10 @@ export default function ShopReturnInspection() {
                 <div>
                   <p>{overageKm} Extra Kilometers Detected</p>
                   <span>
-                    Overage rate is ₹{BOOKING.overageRatePerKm}/km. Total excess distance fee: ₹{overageFee}.00
+                    Overage rate is ₹{extraKmRate}/km. Total excess distance fee: ₹{overageFee.toFixed(2)}.
                   </span>
                 </div>
-                <strong>+₹{overageFee}.00</strong>
+                <strong>+₹{overageFee.toFixed(2)}</strong>
               </div>
             )}
           </section>
@@ -321,7 +351,7 @@ export default function ShopReturnInspection() {
                     <span className="rt-fuel-dot rt-fuel-dot--good" />
                     Pickup Tank Status
                   </span>
-                  <strong>{BOOKING.pickupFuelPercent}% (Full Tank)</strong>
+                  <strong>{pickupFuelPercent}%</strong>
                 </div>
                 <div className="rt-fuel-row">
                   <span>
@@ -349,11 +379,11 @@ export default function ShopReturnInspection() {
                 <Icon name="twoWheeler" size={20} color="#3f58b2" />
                 <div>
                   <span>Scooter Inventory</span>
-                  <strong>{BOOKING.vehicle}</strong>
+                  <strong>{vehicleName}</strong>
                 </div>
-                <span className="rt-plate">{BOOKING.plate}</span>
+                <span className="rt-plate">{plate}</span>
               </div>
-              <span className="rt-vehicle-summary__spec">{BOOKING.vehicleSpec}</span>
+              <span className="rt-vehicle-summary__spec">{vehicleSpec}</span>
             </div>
 
             <div className="pk-summary-renter">
@@ -361,8 +391,8 @@ export default function ShopReturnInspection() {
                 <Icon name="user" size={18} color="#0034A8" />
               </div>
               <div>
-                <span className="pk-summary-renter__name">{BOOKING.renter}</span>
-                <span className="pk-summary-renter__phone">{BOOKING.phone}</span>
+                <span className="pk-summary-renter__name">{renter}</span>
+                <span className="pk-summary-renter__phone">{phone}</span>
               </div>
             </div>
 

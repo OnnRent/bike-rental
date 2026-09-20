@@ -116,6 +116,7 @@ async function getFleetAvailability(req, res, next) {
           weeklyDiscount: listing.weeklyDiscount,
           deposit: listing.deposit,
           minDurationHours: listing.minDurationHours,
+          extraKmRate: listing.extraKmRate,
           totalUnits: listing.quantity,
           availableUnits: Math.max(0, listing.quantity - overlapCount),
         };
@@ -209,6 +210,7 @@ async function createBooking(req, res, next) {
                 weeklyDiscount: listing.weeklyDiscount,
                 deposit: listing.deposit,
                 minDurationHours: listing.minDurationHours,
+                extraKmRate: listing.extraKmRate,
                 estimatedAmount,
               },
               status: "hold",
@@ -316,6 +318,7 @@ async function createWalkInBooking(req, res, next) {
                 weeklyDiscount: listing.weeklyDiscount,
                 deposit: listing.deposit,
                 minDurationHours: listing.minDurationHours,
+                extraKmRate: listing.extraKmRate,
                 estimatedAmount,
               },
               payment: { method: "cash", status: "paid" },
