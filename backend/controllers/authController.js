@@ -56,7 +56,9 @@ async function requestOtp(req, res, next) {
     // No SMS provider wired up yet — log the OTP for local testing.
     console.log(`[OTP] ${phone} -> ${otp}`);
 
-    const devPayload = process.env.NODE_ENV !== "production" ? { otp } : {};
+    // Always returned for now — no real SMS provider is wired up yet, so this
+    // is the only way to complete login until MSG91/Twilio is integrated.
+    const devPayload = { otp };
     res.json({ message: "OTP sent", ...devPayload });
   } catch (err) {
     next(err);
