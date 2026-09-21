@@ -9,6 +9,7 @@ const adminStatsRoutes = require("./routes/adminStatsRoutes");
 const vehicleRoutes = require("./routes/vehicleRoutes");
 const bookingRoutes = require("./routes/bookingRoutes");
 const analyticsRoutes = require("./routes/analyticsRoutes");
+const diagnosticsRoutes = require("./routes/diagnosticsRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
 const errorHandler = require("./middleware/errorHandler");
 
@@ -31,6 +32,8 @@ app.use("/api/admin/stats", adminStatsRoutes);
 app.use("/api/admin/vehicles", vehicleRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/analytics", analyticsRoutes);
+// Temporary — see controllers/diagnosticsController.js header comment.
+app.use("/api/diagnostics", diagnosticsRoutes);
 
 app.use(errorHandler);
 
