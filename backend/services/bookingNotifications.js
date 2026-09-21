@@ -1,4 +1,7 @@
 const nodemailer = require("nodemailer");
+const net = require("net");
+const tls = require("tls");
+const dns = require("dns");
 const User = require("../models/User");
 const { buildBookingPdf } = require("./bookingPdf");
 const { signInvoiceLinkToken } = require("../utils/jwt");
@@ -10,6 +13,29 @@ const {
   sendBookingCancellationWhatsApp,
   sendPickupReminderWhatsApp,
 } = require("./msg91");
+
+// Railway's container reports having an IPv6 interface (so nodemailer's own
+// DNS logic treats IPv6 as "supported"), but there's no actual outbound IPv6
+// route — and nodemailer's built-in resolver picks a RANDOM address out of
+// the combined IPv4+IPv6 results for the SMTP host (e.g. Gmail), so it
+// intermittently tries to connect over IPv6 and fails with ENETUNREACH.
+// There's no plain "force IPv4" transport option in this nodemailer version,
+// so we resolve the host ourselves via an explicit family-4 dns.lookup and
+// hand nodemailer an already-connecting socket via its documented getSocket
+// hook, sidestepping its internal resolver entirely.
+function getSocketIPv4(options, callback) {
+  dns.lookup(options.host, { family: 4 }, (err, address) => {
+    if (err) return callback(err);
+    const connectOptions = { host: address, port: options.port, servername: options.host };
+    const socket = options.secure ? tls.connect(connectOptions) : net.connect(connectOptions);
+    const onError = (socketErr) => callback(socketErr);
+    socket.once("error", onError);
+    socket.once(options.secure ? "secureConnect" : "connect", () => {
+      socket.removeListener("error", onError);
+      callback(null, { connection: socket });
+    });
+  });
+}
 
 // The mail client is built lazily, the same way the Razorpay client is in
 // bookingController — missing credentials must never crash the server, only
@@ -23,6 +49,7 @@ function getMailTransporter() {
       port: Number(process.env.SMTP_PORT) || 587,
       secure: Number(process.env.SMTP_PORT) === 465,
       auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+      getSocket: getSocketIPv4,
     });
   }
   return mailTransporter;
