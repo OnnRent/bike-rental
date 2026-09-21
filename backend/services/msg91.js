@@ -1,4 +1,5 @@
 const MSG91_FLOW_URL = "https://control.msg91.com/api/v5/flow/";
+const MSG91_WHATSAPP_URL = "https://control.msg91.com/api/v5/whatsapp/whatsapp-outbound-message/";
 
 // Gated on MSG91_ENABLED so having MSG91_AUTH_KEY in .env early (e.g. while
 // DLT/template approval is still pending) doesn't make the app try to send
@@ -7,6 +8,21 @@ const MSG91_FLOW_URL = "https://control.msg91.com/api/v5/flow/";
 // function, so no other code needs to change to go live later.
 function isMsg91Configured() {
   return process.env.MSG91_ENABLED === "true" && Boolean(process.env.MSG91_AUTH_KEY);
+}
+
+// Separate flag from SMS on purpose — OTP stays SMS-only for now (untouched
+// per the current OTP-disabled posture), but booking confirmation/
+// cancellation/pickup-reminder messages can go out over WhatsApp once a
+// WABA number + Meta-approved templates are live. Requires its own env:
+// MSG91_WHATSAPP_ENABLED, MSG91_AUTH_KEY, MSG91_WHATSAPP_INTEGRATED_NUMBER,
+// MSG91_WHATSAPP_NAMESPACE.
+function isMsg91WhatsAppConfigured() {
+  return (
+    process.env.MSG91_WHATSAPP_ENABLED === "true" &&
+    Boolean(process.env.MSG91_AUTH_KEY) &&
+    Boolean(process.env.MSG91_WHATSAPP_INTEGRATED_NUMBER) &&
+    Boolean(process.env.MSG91_WHATSAPP_NAMESPACE)
+  );
 }
 
 // Sends a DLT-approved template SMS via MSG91's Flow API. `variables` keys
@@ -62,4 +78,91 @@ function sendBookingConfirmationSms(phone, variables) {
   });
 }
 
-module.exports = { isMsg91Configured, sendTemplateSms, sendOtpSms, sendBookingConfirmationSms };
+// Sends a Meta-approved WhatsApp template message via MSG91's WhatsApp API.
+// `components` keys (body_1, header_1, ...) must exactly match the
+// placeholders configured for `templateName` on the MSG91 WhatsApp
+// dashboard — same "must match the template" contract as sendTemplateSms,
+// just a different provider surface (WhatsApp Business, not DLT/SMS).
+// NOTE: this payload shape follows MSG91's documented WhatsApp v5 API as of
+// writing — re-verify field names against MSG91's current docs before this
+// goes live, the same way MSG91_OTP_TEMPLATE_ID needed real dashboard values.
+async function sendWhatsAppTemplate({ phone, templateName, components, documentLink, documentFilename }) {
+  if (!process.env.MSG91_AUTH_KEY) {
+    throw new Error("MSG91_AUTH_KEY is not configured");
+  }
+  if (!process.env.MSG91_WHATSAPP_INTEGRATED_NUMBER || !process.env.MSG91_WHATSAPP_NAMESPACE) {
+    throw new Error("MSG91 WhatsApp integrated number/namespace is not configured");
+  }
+  if (!templateName) {
+    throw new Error("MSG91 WhatsApp template name is not configured");
+  }
+
+  const finalComponents = { ...components };
+  if (documentLink) {
+    finalComponents.header_1 = { type: "document", value: { link: documentLink, filename: documentFilename || "document.pdf" } };
+  }
+
+  const response = await fetch(MSG91_WHATSAPP_URL, {
+    method: "POST",
+    headers: { authkey: process.env.MSG91_AUTH_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      integrated_number: process.env.MSG91_WHATSAPP_INTEGRATED_NUMBER,
+      content_type: "template",
+      payload: {
+        messaging_product: "whatsapp",
+        type: "template",
+        template: {
+          name: templateName,
+          language: { code: "en", policy: "deterministic" },
+          namespace: process.env.MSG91_WHATSAPP_NAMESPACE,
+          to_and_components: [{ to: [`91${phone}`], components: finalComponents }],
+        },
+      },
+    }),
+  });
+
+  const data = await response.json().catch(() => null);
+  if (!response.ok || data?.type === "error") {
+    throw new Error(`MSG91 WhatsApp send failed: ${data?.message || response.statusText}`);
+  }
+  return data;
+}
+
+function sendBookingConfirmationWhatsApp(phone, { bodyVariables, documentLink, documentFilename }) {
+  return sendWhatsAppTemplate({
+    phone,
+    templateName: process.env.MSG91_WA_BOOKING_CONFIRMED_TEMPLATE,
+    components: bodyVariables,
+    documentLink,
+    documentFilename,
+  });
+}
+
+function sendBookingCancellationWhatsApp(phone, { bodyVariables, documentLink, documentFilename }) {
+  return sendWhatsAppTemplate({
+    phone,
+    templateName: process.env.MSG91_WA_BOOKING_CANCELLED_TEMPLATE,
+    components: bodyVariables,
+    documentLink,
+    documentFilename,
+  });
+}
+
+function sendPickupReminderWhatsApp(phone, { bodyVariables }) {
+  return sendWhatsAppTemplate({
+    phone,
+    templateName: process.env.MSG91_WA_PICKUP_REMINDER_TEMPLATE,
+    components: bodyVariables,
+  });
+}
+
+module.exports = {
+  isMsg91Configured,
+  isMsg91WhatsAppConfigured,
+  sendTemplateSms,
+  sendOtpSms,
+  sendBookingConfirmationSms,
+  sendBookingConfirmationWhatsApp,
+  sendBookingCancellationWhatsApp,
+  sendPickupReminderWhatsApp,
+};

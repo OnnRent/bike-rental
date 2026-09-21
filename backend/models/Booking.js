@@ -71,7 +71,10 @@ const bookingSchema = new mongoose.Schema(
 
     payment: {
       method: { type: String, enum: ["cash", "online", null], default: null },
-      status: { type: String, enum: ["pending", "paid", "refunded"], default: "pending" },
+      // refund_pending = refund accepted by Razorpay but not yet confirmed
+      // complete; refunded/refund_failed are set only by the webhook (the
+      // API call accepting a refund doesn't mean it actually completed).
+      status: { type: String, enum: ["pending", "paid", "refund_pending", "refunded", "refund_failed"], default: "pending" },
       reference: { type: String, default: null }, // Razorpay payment id once paid
       providerOrderId: { type: String, default: null }, // Razorpay order id, set when checkout is initiated
       refundReference: { type: String, default: null }, // Razorpay refund id, set once a cancellation refund is initiated
@@ -92,6 +95,9 @@ const bookingSchema = new mongoose.Schema(
       index: true,
     },
     holdExpiresAt: { type: Date, default: null },
+    // Set once the T-1-hour pickup reminder has gone out, so the reminder
+    // job (which polls on a timer, not a one-shot queue) never double-sends.
+    pickupReminderSentAt: { type: Date, default: null },
 
     pickup: {
       completedAt: { type: Date, default: null },

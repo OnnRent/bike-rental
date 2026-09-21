@@ -12,6 +12,7 @@ const {
   getBookings,
   getBookingById,
   downloadBookingInvoice,
+  downloadBookingInvoicePublic,
   getBookingStats,
 } = require("../controllers/bookingController");
 
@@ -27,6 +28,9 @@ router.post("/", requireAuth(["user"]), createBooking);
 router.get("/", requireAuth(["admin", "shop_owner", "user"]), getBookings);
 router.get("/:id", requireAuth(["admin", "shop_owner", "user"]), getBookingById);
 router.get("/:id/invoice", requireAuth(["admin", "shop_owner", "user"]), downloadBookingInvoice);
+// No requireAuth — this is what WhatsApp/MSG91's servers fetch the invoice
+// from; it's gated by its own signed token instead (see downloadBookingInvoicePublic).
+router.get("/:id/invoice/public", downloadBookingInvoicePublic);
 
 router.post("/:id/razorpay-order", requireAuth(["user"]), createRazorpayOrder);
 router.post("/:id/confirm", requireAuth(["admin", "user"]), confirmBooking);

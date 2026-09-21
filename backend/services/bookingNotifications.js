@@ -1,7 +1,15 @@
 const nodemailer = require("nodemailer");
 const User = require("../models/User");
 const { buildBookingPdf } = require("./bookingPdf");
-const { isMsg91Configured, sendBookingConfirmationSms: sendMsg91BookingSms } = require("./msg91");
+const { signInvoiceLinkToken } = require("../utils/jwt");
+const {
+  isMsg91Configured,
+  isMsg91WhatsAppConfigured,
+  sendBookingConfirmationSms: sendMsg91BookingSms,
+  sendBookingConfirmationWhatsApp,
+  sendBookingCancellationWhatsApp,
+  sendPickupReminderWhatsApp,
+} = require("./msg91");
 
 // The mail client is built lazily, the same way the Razorpay client is in
 // bookingController — missing credentials must never crash the server, only
@@ -27,6 +35,16 @@ function formatDateTime(value) {
     ", " +
     d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true })
   );
+}
+
+// A booking's own invoice link, fetchable without a Bearer header — this is
+// what gets attached as the WhatsApp message's document header. Requires
+// PUBLIC_API_BASE_URL (the backend's own reachable HTTPS origin) since
+// WhatsApp/MSG91's servers fetch this URL directly, not through our SPA.
+function buildPublicInvoiceLink(booking) {
+  if (!process.env.PUBLIC_API_BASE_URL) return null;
+  const token = signInvoiceLinkToken(booking._id.toString());
+  return `${process.env.PUBLIC_API_BASE_URL.replace(/\/$/, "")}/api/bookings/${booking._id}/invoice/public?token=${token}`;
 }
 
 function confirmationEmailHtml(booking, bookingRef) {
@@ -97,16 +115,111 @@ async function sendBookingConfirmationSms(booking) {
   });
 }
 
+async function sendBookingConfirmationWa(booking) {
+  const bookingRef = booking._id.toString().slice(-6).toUpperCase();
+
+  if (!isMsg91WhatsAppConfigured()) {
+    console.log(`[notify] MSG91 WhatsApp not configured — would WhatsApp-confirm ${booking.userSnapshot.phone} for booking ${booking._id}`);
+    return;
+  }
+
+  const documentLink = buildPublicInvoiceLink(booking);
+  if (!documentLink) {
+    console.log(`[notify] PUBLIC_API_BASE_URL not configured — sending confirmation WhatsApp for booking ${booking._id} without the PDF`);
+  }
+
+  // Component keys (body_1, body_2, ...) must exactly match the placeholder
+  // order configured for MSG91_WA_BOOKING_CONFIRMED_TEMPLATE on the MSG91
+  // WhatsApp dashboard.
+  await sendBookingConfirmationWhatsApp(booking.userSnapshot.phone, {
+    bodyVariables: {
+      body_1: { type: "text", value: booking.vehicleSnapshot.name },
+      body_2: { type: "text", value: booking.shopSnapshot.shopName },
+      body_3: { type: "text", value: formatDateTime(booking.pickupAt) },
+      body_4: { type: "text", value: booking.pickupOtp || "----" },
+      body_5: { type: "text", value: bookingRef },
+    },
+    documentLink: documentLink || undefined,
+    documentFilename: `ONNRENT-Booking-${bookingRef}.pdf`,
+  });
+}
+
 // Fire-and-forget from the confirm/webhook handlers — never let a slow or
-// failing email/SMS provider delay or break the booking confirmation itself.
+// failing email/SMS/WhatsApp provider delay or break the booking
+// confirmation itself.
 async function sendBookingConfirmationNotifications(booking) {
   const user = await User.findById(booking.userId).select("email").lean();
-  const results = await Promise.allSettled([sendBookingConfirmationEmail(booking, user), sendBookingConfirmationSms(booking)]);
+  const results = await Promise.allSettled([
+    sendBookingConfirmationEmail(booking, user),
+    sendBookingConfirmationSms(booking),
+    sendBookingConfirmationWa(booking),
+  ]);
+  const labels = ["Email", "SMS", "WhatsApp"];
   results.forEach((r, i) => {
     if (r.status === "rejected") {
-      console.error(`[notify] ${i === 0 ? "Email" : "SMS"} failed for booking ${booking._id}:`, r.reason?.message || r.reason);
+      console.error(`[notify] ${labels[i]} failed for booking ${booking._id}:`, r.reason?.message || r.reason);
     }
   });
 }
 
-module.exports = { sendBookingConfirmationNotifications };
+async function sendBookingCancellationWa(booking) {
+  const bookingRef = booking._id.toString().slice(-6).toUpperCase();
+
+  if (!isMsg91WhatsAppConfigured()) {
+    console.log(`[notify] MSG91 WhatsApp not configured — would WhatsApp-cancel ${booking.userSnapshot.phone} for booking ${booking._id}`);
+    return;
+  }
+
+  const refunded = ["refund_pending", "refunded"].includes(booking.payment.status);
+  const documentLink = buildPublicInvoiceLink(booking);
+
+  // Component keys must exactly match MSG91_WA_BOOKING_CANCELLED_TEMPLATE's
+  // configured placeholders on the MSG91 WhatsApp dashboard.
+  await sendBookingCancellationWhatsApp(booking.userSnapshot.phone, {
+    bodyVariables: {
+      body_1: { type: "text", value: booking.vehicleSnapshot.name },
+      body_2: { type: "text", value: bookingRef },
+      body_3: { type: "text", value: refunded ? "Your payment is being refunded to your original payment method." : "No refund is due for this booking." },
+    },
+    documentLink: documentLink || undefined,
+    documentFilename: `ONNRENT-Booking-${bookingRef}.pdf`,
+  });
+}
+
+// Fire-and-forget from cancelBooking — cancellation is WhatsApp-only for now
+// (no cancellation email/SMS was requested), same never-block posture as
+// the confirmation notifications.
+async function sendBookingCancellationNotifications(booking) {
+  const result = await Promise.allSettled([sendBookingCancellationWa(booking)]);
+  if (result[0].status === "rejected") {
+    console.error(`[notify] WhatsApp cancellation failed for booking ${booking._id}:`, result[0].reason?.message || result[0].reason);
+  }
+}
+
+// Called by the pickup-reminder job (see jobs/pickupReminderJob.js) for each
+// booking whose pickup is ~1 hour away. WhatsApp-only, same as cancellation.
+async function sendPickupReminderNotification(booking) {
+  const bookingRef = booking._id.toString().slice(-6).toUpperCase();
+
+  if (!isMsg91WhatsAppConfigured()) {
+    console.log(`[notify] MSG91 WhatsApp not configured — would WhatsApp pickup-remind ${booking.userSnapshot.phone} for booking ${booking._id}`);
+    return;
+  }
+
+  // Component keys must exactly match MSG91_WA_PICKUP_REMINDER_TEMPLATE's
+  // configured placeholders on the MSG91 WhatsApp dashboard.
+  await sendPickupReminderWhatsApp(booking.userSnapshot.phone, {
+    bodyVariables: {
+      body_1: { type: "text", value: booking.vehicleSnapshot.name },
+      body_2: { type: "text", value: booking.shopSnapshot.shopName },
+      body_3: { type: "text", value: formatDateTime(booking.pickupAt) },
+      body_4: { type: "text", value: bookingRef },
+    },
+  });
+}
+
+module.exports = {
+  sendBookingConfirmationNotifications,
+  sendBookingCancellationNotifications,
+  sendPickupReminderNotification,
+};

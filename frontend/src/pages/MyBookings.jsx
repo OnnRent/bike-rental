@@ -98,7 +98,7 @@ export default function MyBookings() {
       const token = localStorage.getItem("accessToken");
       const updated = await apiFetch(`/bookings/${booking._id}/cancel`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
       showToast(
-        updated.payment?.status === "refunded"
+        ["refund_pending", "refunded"].includes(updated.payment?.status)
           ? `Booking #${bookingRef(booking)} cancelled — refund initiated to your original payment method`
           : `Booking #${bookingRef(booking)} cancelled`,
       );

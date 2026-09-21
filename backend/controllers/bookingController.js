@@ -5,8 +5,9 @@ const Booking = require("../models/Booking");
 const Vehicle = require("../models/Vehicle");
 const Location = require("../models/Location");
 const User = require("../models/User");
-const { sendBookingConfirmationNotifications } = require("../services/bookingNotifications");
+const { sendBookingConfirmationNotifications, sendBookingCancellationNotifications } = require("../services/bookingNotifications");
 const { buildBookingPdf } = require("../services/bookingPdf");
+const { verifyInvoiceLinkToken } = require("../utils/jwt");
 
 // Constructed lazily — the SDK throws immediately if key_id is empty, and we
 // don't want a missing/not-yet-added Razorpay key to crash the whole server
@@ -338,6 +339,11 @@ async function createWalkInBooking(req, res, next) {
     }
 
     res.status(201).json(booking);
+
+    // A walk-in is created already-confirmed (no separate confirm step), so
+    // this is the only point the rider ever gets notified — same
+    // fire-and-forget posture as the online confirm path.
+    sendBookingConfirmationNotifications(booking).catch((err) => console.error(`[notify] Booking ${booking._id} notification error:`, err.message));
   } catch (err) {
     if (err.code === "NO_AVAILABILITY") {
       return res.status(409).json({ code: "NO_AVAILABILITY", message: "No units of this vehicle are free for the selected window" });
@@ -602,7 +608,12 @@ async function cancelBooking(req, res, next) {
           message: err.error?.description || "Couldn't initiate the refund, so the booking wasn't cancelled. Please try again.",
         });
       }
-      booking.payment.status = "refunded";
+      // Razorpay's refund response already says "processed" for an instant
+      // (optimum-speed) refund — use that as the immediate best guess, but
+      // the refund.processed/refund.failed webhook (paymentWebhookController)
+      // is what actually finalizes this, the same way payment confirmation
+      // trusts the webhook over the synchronous call.
+      booking.payment.status = refund.status === "processed" ? "refunded" : "refund_pending";
       booking.payment.refundReference = refund.id;
     }
 
@@ -614,6 +625,12 @@ async function cancelBooking(req, res, next) {
     });
     await booking.save();
     res.json(booking);
+
+    // Fire-and-forget, same as the confirmation notifications — never hold
+    // up the cancel response for a slow/unconfigured WhatsApp provider.
+    sendBookingCancellationNotifications(booking).catch((err) =>
+      console.error(`[notify] Booking ${booking._id} cancellation notification error:`, err.message),
+    );
   } catch (err) {
     next(err);
   }
@@ -740,6 +757,40 @@ async function downloadBookingInvoice(req, res, next) {
   }
 }
 
+// No Bearer auth — this is what WhatsApp/MSG91's servers fetch the invoice
+// document from when a confirmation/cancellation message attaches it, since
+// they can't send our Authorization header. Scoped to one booking via a
+// signed, short-lived token (see utils/jwt.js signInvoiceLinkToken) instead
+// of the session auth the regular /invoice route requires.
+async function downloadBookingInvoicePublic(req, res, next) {
+  try {
+    const { token } = req.query;
+    if (!token) return res.status(401).json({ code: "UNAUTHENTICATED", message: "Missing token" });
+
+    let payload;
+    try {
+      payload = verifyInvoiceLinkToken(token);
+    } catch {
+      return res.status(401).json({ code: "UNAUTHENTICATED", message: "Invalid or expired invoice link" });
+    }
+    if (payload.bookingId !== req.params.id) {
+      return res.status(403).json({ code: "FORBIDDEN", message: "This link doesn't match the requested booking" });
+    }
+
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) return res.status(404).json({ code: "NOT_FOUND", message: "Booking not found" });
+
+    const bookingRef = booking._id.toString().slice(-6).toUpperCase();
+    const pdfBuffer = await buildBookingPdf(booking);
+
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="ONNRENT-Booking-${bookingRef}.pdf"`);
+    res.send(pdfBuffer);
+  } catch (err) {
+    next(err);
+  }
+}
+
 // Powers the Bookings page's 4 stat cards: Total Bookings (+trend), Active
 // Rentals, Today's Pickups (+completed), Pending Returns (+overdue).
 async function getBookingStats(req, res, next) {
@@ -801,5 +852,6 @@ module.exports = {
   getBookings,
   getBookingById,
   downloadBookingInvoice,
+  downloadBookingInvoicePublic,
   getBookingStats,
 };
