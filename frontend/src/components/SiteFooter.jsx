@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { apiFetch } from "../services/api";
 import { Icon } from "./Icon";
 
@@ -66,10 +67,13 @@ export function SiteFooter() {
           </div>
         </div>
         <div className="hm-footer-bottom">
-          <span>© 2026 ONNRENT Mobility Technologies Pvt. Ltd. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} ONNRENT. Operated by Vansh Karnwal. All rights reserved.</span>
           <div className="hm-footer-bottom__links">
-            <span className="hm-footer-link">Terms of Service</span>
-            <span className="hm-footer-link">Privacy Policy</span>
+            <Link className="hm-footer-link" to="/about">About Us</Link>
+            <Link className="hm-footer-link" to="/contact">Contact Us</Link>
+            <Link className="hm-footer-link" to="/terms">Terms of Service</Link>
+            <Link className="hm-footer-link" to="/privacy">Privacy Policy</Link>
+            <Link className="hm-footer-link" to="/refund-policy">Cancellation &amp; Refunds</Link>
           </div>
         </div>
       </div>

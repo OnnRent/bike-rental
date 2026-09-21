@@ -742,7 +742,16 @@
 }
 .hm-footer-bottom__links {
   display: flex;
+  flex-wrap: wrap;
   gap: 20px;
+}
+.hm-footer-bottom__links a.hm-footer-link {
+  text-decoration: none;
+  cursor: pointer;
+}
+.hm-footer-bottom__links a.hm-footer-link:hover {
+  color: #0034a8;
+  text-decoration: underline;
 }
 
 /* ---------- Responsive ---------- */

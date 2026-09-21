@@ -19,6 +19,11 @@ const Login = lazy(() => import("./pages/Login"));
 const CompleteProfile = lazy(() => import("./pages/CompleteProfile"));
 const HowItWorks = lazy(() => import("./pages/HowItWorks"));
 const Support = lazy(() => import("./pages/Support"));
+const TermsOfService = lazy(() => import("./pages/TermsOfService"));
+const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
+const RefundPolicy = lazy(() => import("./pages/RefundPolicy"));
+const ContactUs = lazy(() => import("./pages/ContactUs"));
+const AboutUs = lazy(() => import("./pages/AboutUs"));
 
 const AdminLayout = lazy(() => import("./layouts/AdminLayout"));
 const AdminLocations = lazy(() => import("./pages/admin/AdminLocations"));
@@ -52,6 +57,14 @@ function App() {
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/login" element={<Login />} />
+
+          {/* Public legal/info pages — accessible to every role (rider, shop
+              owner, admin), so they sit outside UserAreaGuard entirely. */}
+          <Route path="/terms" element={<TermsOfService />} />
+          <Route path="/privacy" element={<PrivacyPolicy />} />
+          <Route path="/refund-policy" element={<RefundPolicy />} />
+          <Route path="/contact" element={<ContactUs />} />
+          <Route path="/about" element={<AboutUs />} />
 
           <Route element={<UserAreaGuard />}>
             <Route path="/" element={<Home />} />
