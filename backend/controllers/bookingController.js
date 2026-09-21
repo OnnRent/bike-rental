@@ -5,7 +5,11 @@ const Booking = require("../models/Booking");
 const Vehicle = require("../models/Vehicle");
 const Location = require("../models/Location");
 const User = require("../models/User");
-const { sendBookingConfirmationNotifications, sendBookingCancellationNotifications } = require("../services/bookingNotifications");
+const {
+  sendBookingConfirmationNotifications,
+  sendBookingCancellationNotifications,
+  sendReturnCompletionNotifications,
+} = require("../services/bookingNotifications");
 const { buildBookingPdf } = require("../services/bookingPdf");
 const { verifyInvoiceLinkToken } = require("../utils/jwt");
 
@@ -561,6 +565,12 @@ async function completeReturn(req, res, next) {
     booking.events.push({ type: "ReturnDone", by: req.auth.sub, meta: { extraPaymentTotal, netSettlement } });
     await booking.save();
     res.json(booking);
+
+    // Fire-and-forget, same posture as the other notifications — the final
+    // settlement receipt never blocks the return response.
+    sendReturnCompletionNotifications(booking).catch((err) =>
+      console.error(`[notify] Booking ${booking._id} return-completion notification error:`, err.message),
+    );
   } catch (err) {
     next(err);
   }

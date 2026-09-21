@@ -100,6 +100,79 @@ async function sendBookingConfirmationEmail(booking, user) {
   });
 }
 
+function returnCompletionEmailHtml(booking, bookingRef) {
+  const r = booking.return;
+  const isRefund = r.netSettlement >= 0;
+  const chargeRows = r.charges.length
+    ? r.charges
+        .map(
+          (c) =>
+            `<tr><td style="padding:4px 0; color:#5B6072;">${c.label}</td><td style="padding:4px 0; text-align:right;">Rs. ${c.amount.toLocaleString("en-IN")}</td></tr>`,
+        )
+        .join("")
+    : `<tr><td style="padding:4px 0; color:#5B6072;" colspan="2">No extra charges — everything checked out clean.</td></tr>`;
+
+  return `
+    <div style="font-family: -apple-system, Arial, sans-serif; max-width: 480px; margin: 0 auto;">
+      <div style="background:#1A4BD1; color:#fff; padding:20px 24px; border-radius:12px 12px 0 0;">
+        <h1 style="margin:0; font-size:18px;">ONNRENT</h1>
+        <p style="margin:4px 0 0; font-size:13px; opacity:0.9;">Trip Completed</p>
+      </div>
+      <div style="border:1px solid #E3E6EF; border-top:none; border-radius:0 0 12px 12px; padding:24px;">
+        <p style="font-size:15px; color:#141B2B;">Your rental of <strong>${booking.vehicleSnapshot.name}</strong> from <strong>${booking.shopSnapshot.shopName}</strong> is complete. Here's your final settlement.</p>
+        <table style="width:100%; font-size:13px; color:#141B2B; border-collapse:collapse; margin:16px 0;">
+          <tr><td style="padding:4px 0; color:#5B6072;">Booking Ref</td><td style="padding:4px 0; text-align:right;">#${bookingRef}</td></tr>
+          <tr><td style="padding:4px 0; color:#5B6072;">Returned</td><td style="padding:4px 0; text-align:right;">${formatDateTime(r.completedAt)}</td></tr>
+        </table>
+        <p style="margin:0 0 8px; font-size:11px; color:#5B6072; text-transform:uppercase; letter-spacing:0.4px;">Itemized Charges</p>
+        <table style="width:100%; font-size:13px; color:#141B2B; border-collapse:collapse;">
+          ${chargeRows}
+          <tr><td style="padding:8px 0 4px; font-weight:700; border-top:1px solid #E3E6EF;">Total Extra Charges</td><td style="padding:8px 0 4px; text-align:right; font-weight:700; border-top:1px solid #E3E6EF;">Rs. ${r.extraPaymentTotal.toLocaleString("en-IN")}</td></tr>
+        </table>
+        <div style="background:${isRefund ? "#EAF7ED" : "#FDECEC"}; border-radius:10px; padding:14px 16px; margin:16px 0;">
+          <p style="margin:0; font-size:11px; color:#5B6072; text-transform:uppercase; letter-spacing:0.4px;">${isRefund ? "Refundable to You" : "Additional Amount Collected"}</p>
+          <p style="margin:4px 0 0; font-size:22px; font-weight:700; color:${isRefund ? "#0A7A2F" : "#BA1A1A"};">Rs. ${Math.abs(r.netSettlement).toLocaleString("en-IN")}</p>
+          <p style="margin:4px 0 0; font-size:11px; color:#5B6072;">Security deposit held: Rs. ${booking.pricing.deposit.toLocaleString("en-IN")}</p>
+        </div>
+        <p style="font-size:12px; color:#5B6072; margin-top:20px;">Thanks for riding with ONNRENT. Full details are in the attached PDF.</p>
+      </div>
+    </div>
+  `;
+}
+
+async function sendReturnCompletionEmail(booking, user) {
+  if (!process.env.RESEND_API_KEY) {
+    console.log(`[notify] Resend not configured — skipping return-completion email for booking ${booking._id}`);
+    return;
+  }
+  if (!user?.email) {
+    console.log(`[notify] No email on file for user ${booking.userId} — skipping return-completion email`);
+    return;
+  }
+
+  const bookingRef = booking._id.toString().slice(-6).toUpperCase();
+
+  // No PDF attachment here — buildBookingPdf renders the pickup-time booking
+  // voucher (rental total, pickup details), not the return/settlement
+  // numbers, so attaching it to a "trip completed" email would show the
+  // wrong document. The settlement breakdown is fully in the email body.
+  await sendViaResend({
+    to: user.email,
+    subject: `Trip Completed — ${booking.vehicleSnapshot.name} (#${bookingRef})`,
+    html: returnCompletionEmailHtml(booking, bookingRef),
+  });
+}
+
+// Fire-and-forget from completeReturn — email only for now, same as the
+// confirmation/cancellation notifications never blocking the actual action.
+async function sendReturnCompletionNotifications(booking) {
+  const user = await User.findById(booking.userId).select("email").lean();
+  const result = await Promise.allSettled([sendReturnCompletionEmail(booking, user)]);
+  if (result[0].status === "rejected") {
+    console.error(`[notify] Return-completion email failed for booking ${booking._id}:`, result[0].reason?.message || result[0].reason);
+  }
+}
+
 async function sendBookingConfirmationSms(booking) {
   const bookingRef = booking._id.toString().slice(-6).toUpperCase();
 
@@ -227,4 +300,5 @@ module.exports = {
   sendBookingConfirmationNotifications,
   sendBookingCancellationNotifications,
   sendPickupReminderNotification,
+  sendReturnCompletionNotifications,
 };
