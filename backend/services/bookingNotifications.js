@@ -1,7 +1,3 @@
-const nodemailer = require("nodemailer");
-const net = require("net");
-const tls = require("tls");
-const dns = require("dns");
 const User = require("../models/User");
 const { buildBookingPdf } = require("./bookingPdf");
 const { signInvoiceLinkToken } = require("../utils/jwt");
@@ -14,45 +10,29 @@ const {
   sendPickupReminderWhatsApp,
 } = require("./msg91");
 
-// Railway's container reports having an IPv6 interface (so nodemailer's own
-// DNS logic treats IPv6 as "supported"), but there's no actual outbound IPv6
-// route — and nodemailer's built-in resolver picks a RANDOM address out of
-// the combined IPv4+IPv6 results for the SMTP host (e.g. Gmail), so it
-// intermittently tries to connect over IPv6 and fails with ENETUNREACH.
-// There's no plain "force IPv4" transport option in this nodemailer version,
-// so we resolve the host ourselves via an explicit family-4 dns.lookup and
-// hand nodemailer an already-connecting socket via its documented getSocket
-// hook, sidestepping its internal resolver entirely.
-function getSocketIPv4(options, callback) {
-  dns.lookup(options.host, { family: 4 }, (err, address) => {
-    if (err) return callback(err);
-    const connectOptions = { host: address, port: options.port, servername: options.host };
-    const socket = options.secure ? tls.connect(connectOptions) : net.connect(connectOptions);
-    const onError = (socketErr) => callback(socketErr);
-    socket.once("error", onError);
-    socket.once(options.secure ? "secureConnect" : "connect", () => {
-      socket.removeListener("error", onError);
-      callback(null, { connection: socket });
-    });
-  });
-}
+const RESEND_API_URL = "https://api.resend.com/emails";
 
-// The mail client is built lazily, the same way the Razorpay client is in
-// bookingController — missing credentials must never crash the server, only
-// skip the send (logged clearly) until real creds are added to .env.
-let mailTransporter = null;
-function getMailTransporter() {
-  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) return null;
-  if (!mailTransporter) {
-    mailTransporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT) || 587,
-      secure: Number(process.env.SMTP_PORT) === 465,
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-      getSocket: getSocketIPv4,
-    });
+// Railway (and most PaaS hosts) block outbound raw SMTP entirely (verified:
+// ports 25/465/587 all ENETUNREACH/ETIMEDOUT there, while plain HTTPS works
+// fine) — so email goes out over Resend's HTTPS API instead of SMTP/
+// nodemailer. `attachments[].content` must be base64, per Resend's API.
+async function sendViaResend({ to, subject, html, attachments }) {
+  const response = await fetch(RESEND_API_URL, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: process.env.RESEND_FROM || "onboarding@resend.dev",
+      to: [to],
+      subject,
+      html,
+      attachments: attachments?.map((a) => ({ filename: a.filename, content: a.content.toString("base64") })),
+    }),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(`Resend send failed: ${data?.message || response.statusText}`);
   }
-  return mailTransporter;
+  return data;
 }
 
 function formatDateTime(value) {
@@ -100,9 +80,8 @@ function confirmationEmailHtml(booking, bookingRef) {
 }
 
 async function sendBookingConfirmationEmail(booking, user) {
-  const transporter = getMailTransporter();
-  if (!transporter) {
-    console.log(`[notify] SMTP not configured — skipping confirmation email for booking ${booking._id}`);
+  if (!process.env.RESEND_API_KEY) {
+    console.log(`[notify] Resend not configured — skipping confirmation email for booking ${booking._id}`);
     return;
   }
   if (!user?.email) {
@@ -113,12 +92,11 @@ async function sendBookingConfirmationEmail(booking, user) {
   const bookingRef = booking._id.toString().slice(-6).toUpperCase();
   const pdfBuffer = await buildBookingPdf(booking);
 
-  await transporter.sendMail({
-    from: process.env.SMTP_FROM || process.env.SMTP_USER,
+  await sendViaResend({
     to: user.email,
     subject: `Booking Confirmed — ${booking.vehicleSnapshot.name} (#${bookingRef})`,
     html: confirmationEmailHtml(booking, bookingRef),
-    attachments: [{ filename: `ONNRENT-Booking-${bookingRef}.pdf`, content: pdfBuffer, contentType: "application/pdf" }],
+    attachments: [{ filename: `ONNRENT-Booking-${bookingRef}.pdf`, content: pdfBuffer }],
   });
 }
 
