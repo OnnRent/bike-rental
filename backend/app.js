@@ -12,8 +12,13 @@ const analyticsRoutes = require("./routes/analyticsRoutes");
 const diagnosticsRoutes = require("./routes/diagnosticsRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
 const errorHandler = require("./middleware/errorHandler");
+const requestLogger = require("./middleware/requestLogger");
 
 const app = express();
+
+// First middleware in the chain — logs every request on every route,
+// including the raw-body payment webhook mounted below.
+app.use(requestLogger);
 
 app.use(cors());
 
