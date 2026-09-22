@@ -173,6 +173,9 @@ async function sendReturnCompletionNotifications(booking) {
   }
 }
 
+// Not called anymore — booking confirmation now goes out via email (Resend)
+// + WhatsApp (static template, see sendBookingConfirmationWa) instead of SMS.
+// Kept, not deleted, in case MSG91 SMS is wanted again later.
 async function sendBookingConfirmationSms(booking) {
   const bookingRef = booking._id.toString().slice(-6).toUpperCase();
 
@@ -206,33 +209,24 @@ async function sendBookingConfirmationWa(booking) {
     console.log(`[notify] PUBLIC_API_BASE_URL not configured — sending confirmation WhatsApp for booking ${booking._id} without the PDF`);
   }
 
-  // Component keys (body_1, body_2, ...) must exactly match the placeholder
-  // order configured for MSG91_WA_BOOKING_CONFIRMED_TEMPLATE on the MSG91
-  // WhatsApp dashboard.
+  // Fully static body (no {{n}} variables) — MSG91_WA_BOOKING_CONFIRMED_TEMPLATE
+  // must be created with NO body placeholders, just a Document header. All the
+  // booking-specific detail (OTP, vehicle, pickup time, ref) lives in the
+  // attached PDF instead, since Meta kept rejecting the dynamic-variable
+  // version's category classification.
   await sendBookingConfirmationWhatsApp(booking.userSnapshot.phone, {
-    bodyVariables: {
-      body_1: { type: "text", value: booking.vehicleSnapshot.name },
-      body_2: { type: "text", value: booking.shopSnapshot.shopName },
-      body_3: { type: "text", value: formatDateTime(booking.pickupAt) },
-      body_4: { type: "text", value: booking.pickupOtp || "----" },
-      body_5: { type: "text", value: bookingRef },
-    },
     documentLink: documentLink || undefined,
     documentFilename: `ONNRENT-Booking-${bookingRef}.pdf`,
   });
 }
 
 // Fire-and-forget from the confirm/webhook handlers — never let a slow or
-// failing email/SMS/WhatsApp provider delay or break the booking
-// confirmation itself.
+// failing email/WhatsApp provider delay or break the booking confirmation
+// itself. SMS is no longer sent here (see sendBookingConfirmationSms above).
 async function sendBookingConfirmationNotifications(booking) {
   const user = await User.findById(booking.userId).select("email").lean();
-  const results = await Promise.allSettled([
-    sendBookingConfirmationEmail(booking, user),
-    sendBookingConfirmationSms(booking),
-    sendBookingConfirmationWa(booking),
-  ]);
-  const labels = ["Email", "SMS", "WhatsApp"];
+  const results = await Promise.allSettled([sendBookingConfirmationEmail(booking, user), sendBookingConfirmationWa(booking)]);
+  const labels = ["Email", "WhatsApp"];
   results.forEach((r, i) => {
     if (r.status === "rejected") {
       console.error(`[notify] ${labels[i]} failed for booking ${booking._id}:`, r.reason?.message || r.reason);
@@ -248,17 +242,13 @@ async function sendBookingCancellationWa(booking) {
     return;
   }
 
-  const refunded = ["refund_pending", "refunded"].includes(booking.payment.status);
   const documentLink = buildPublicInvoiceLink(booking);
 
-  // Component keys must exactly match MSG91_WA_BOOKING_CANCELLED_TEMPLATE's
-  // configured placeholders on the MSG91 WhatsApp dashboard.
+  // Fully static body (no {{n}} variables) — same reasoning as the
+  // confirmation template. Refund status specifics (refunded vs. not) are no
+  // longer in the WhatsApp text at all since a static template can't carry
+  // per-booking detail; that distinction is only in the cancellation email.
   await sendBookingCancellationWhatsApp(booking.userSnapshot.phone, {
-    bodyVariables: {
-      body_1: { type: "text", value: booking.vehicleSnapshot.name },
-      body_2: { type: "text", value: bookingRef },
-      body_3: { type: "text", value: refunded ? "Your payment is being refunded to your original payment method." : "No refund is due for this booking." },
-    },
     documentLink: documentLink || undefined,
     documentFilename: `ONNRENT-Booking-${bookingRef}.pdf`,
   });
