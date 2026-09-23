@@ -1,5 +1,5 @@
 const MSG91_FLOW_URL = "https://control.msg91.com/api/v5/flow/";
-const MSG91_WHATSAPP_URL = "https://control.msg91.com/api/v5/whatsapp/whatsapp-outbound-message/";
+const MSG91_WHATSAPP_URL = "https://api.msg91.com/api/v5/whatsapp/whatsapp-outbound-message/bulk/";
 
 // Gated on MSG91_ENABLED so having MSG91_AUTH_KEY in .env early (e.g. while
 // DLT/template approval is still pending) doesn't make the app try to send
@@ -83,9 +83,10 @@ function sendBookingConfirmationSms(phone, variables) {
 // placeholders configured for `templateName` on the MSG91 WhatsApp
 // dashboard — same "must match the template" contract as sendTemplateSms,
 // just a different provider surface (WhatsApp Business, not DLT/SMS).
-// NOTE: this payload shape follows MSG91's documented WhatsApp v5 API as of
-// writing — re-verify field names against MSG91's current docs before this
-// goes live, the same way MSG91_OTP_TEMPLATE_ID needed real dashboard values.
+// Payload shape confirmed directly from MSG91's own "Code {JSON}" sample for
+// our approved "confirmed" template (2026-09-23) — endpoint host/path and the
+// header_1 document shape (flat filename/value, not nested) both differed
+// from the original guess and are fixed to match the real sample exactly.
 async function sendWhatsAppTemplate({ phone, templateName, components, documentLink, documentFilename }) {
   if (!process.env.MSG91_AUTH_KEY) {
     throw new Error("MSG91_AUTH_KEY is not configured");
@@ -99,7 +100,7 @@ async function sendWhatsAppTemplate({ phone, templateName, components, documentL
 
   const finalComponents = { ...components };
   if (documentLink) {
-    finalComponents.header_1 = { type: "document", value: { link: documentLink, filename: documentFilename || "document.pdf" } };
+    finalComponents.header_1 = { type: "document", filename: documentFilename || "document.pdf", value: documentLink };
   }
 
   const response = await fetch(MSG91_WHATSAPP_URL, {
