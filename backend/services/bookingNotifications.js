@@ -2,6 +2,7 @@ const User = require("../models/User");
 const Location = require("../models/Location");
 const { buildBookingPdf } = require("./bookingPdf");
 const { signInvoiceLinkToken } = require("../utils/jwt");
+const { sendViaResend } = require("./resendClient");
 const {
   isMsg91Configured,
   isMsg91WhatsAppConfigured,
@@ -10,31 +11,6 @@ const {
   sendBookingCancellationWhatsApp,
   sendPickupReminderWhatsApp,
 } = require("./msg91");
-
-const RESEND_API_URL = "https://api.resend.com/emails";
-
-// Railway (and most PaaS hosts) block outbound raw SMTP entirely (verified:
-// ports 25/465/587 all ENETUNREACH/ETIMEDOUT there, while plain HTTPS works
-// fine) — so email goes out over Resend's HTTPS API instead of SMTP/
-// nodemailer. `attachments[].content` must be base64, per Resend's API.
-async function sendViaResend({ to, subject, html, attachments }) {
-  const response = await fetch(RESEND_API_URL, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: process.env.RESEND_FROM || "onboarding@resend.dev",
-      to: [to],
-      subject,
-      html,
-      attachments: attachments?.map((a) => ({ filename: a.filename, content: a.content.toString("base64") })),
-    }),
-  });
-  const data = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw new Error(`Resend send failed: ${data?.message || response.statusText}`);
-  }
-  return data;
-}
 
 // Ops number that gets a copy of every booking-confirmed WhatsApp alert
 // alongside the shop owner, regardless of which Location the booking is at.

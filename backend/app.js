@@ -11,6 +11,7 @@ const bookingRoutes = require("./routes/bookingRoutes");
 const analyticsRoutes = require("./routes/analyticsRoutes");
 const diagnosticsRoutes = require("./routes/diagnosticsRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
+const seoRoutes = require("./routes/seoRoutes");
 const errorHandler = require("./middleware/errorHandler");
 const requestLogger = require("./middleware/requestLogger");
 
@@ -39,6 +40,7 @@ app.use("/api/bookings", bookingRoutes);
 app.use("/api/analytics", analyticsRoutes);
 // Temporary — see controllers/diagnosticsController.js header comment.
 app.use("/api/diagnostics", diagnosticsRoutes);
+app.use("/api/seo", seoRoutes);
 
 app.use(errorHandler);
 

@@ -23,7 +23,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"phone\": \"{{phone}}\"\n}"
@@ -48,7 +53,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"phone\": \"{{phone}}\",\n  \"otp\": \"{{otp}}\"\n}"
@@ -61,22 +71,33 @@
           "request": {
             "method": "PATCH",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Vansh Karnwal\",\n  \"email\": \"you@example.com\",\n  \"dlNumber\": \"MH12 20230012345\",\n  \"dlVerified\": false\n}"
             },
             "url": "{{baseUrl}}/users/me/profile",
-            "description": "All fields optional, patch any subset. dlNumber is rider-submitted and cross-checked physically at pickup (see pickup.licenseVerified on the booking) — submitting it does not set dlVerified, that flag is only ever set by real KYC verification."
+            "description": "All fields optional, patch any subset. dlNumber is rider-submitted and cross-checked physically at pickup (see pickup.licenseVerified on the booking) \u2014 submitting it does not set dlVerified, that flag is only ever set by real KYC verification."
           }
         },
         {
           "name": "4. Get My Profile",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/users/me"
           }
         }
@@ -89,7 +110,12 @@
           "name": "Get Bikes",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/bikes"
           }
         }
@@ -118,8 +144,14 @@
               "request": {
                 "method": "POST",
                 "header": [
-                  { "key": "Content-Type", "value": "application/json" },
-                  { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
                 ],
                 "body": {
                   "mode": "raw",
@@ -132,15 +164,36 @@
               "name": "List Locations (paginated)",
               "request": {
                 "method": "GET",
-                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
                 "url": {
                   "raw": "{{baseUrl}}/admin/locations?page=1&limit=10",
-                  "host": ["{{baseUrl}}"],
-                  "path": ["admin", "locations"],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "locations"
+                  ],
                   "query": [
-                    { "key": "page", "value": "1" },
-                    { "key": "limit", "value": "10" },
-                    { "key": "city", "value": "", "disabled": true, "description": "Exact city name, e.g. Bengaluru" },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    },
+                    {
+                      "key": "city",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Exact city name, e.g. Bengaluru"
+                    },
                     {
                       "key": "search",
                       "value": "",
@@ -156,8 +209,14 @@
               "request": {
                 "method": "PATCH",
                 "header": [
-                  { "key": "Content-Type", "value": "application/json" },
-                  { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
                 ],
                 "body": {
                   "mode": "raw",
@@ -170,7 +229,12 @@
               "name": "Delete Location",
               "request": {
                 "method": "DELETE",
-                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
                 "url": "{{baseUrl}}/admin/locations/{{locationId}}"
               }
             }
@@ -196,8 +260,14 @@
               "request": {
                 "method": "POST",
                 "header": [
-                  { "key": "Content-Type", "value": "application/json" },
-                  { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
                 ],
                 "body": {
                   "mode": "raw",
@@ -210,20 +280,41 @@
               "name": "List Shop Owners (paginated)",
               "request": {
                 "method": "GET",
-                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
                 "url": {
                   "raw": "{{baseUrl}}/admin/shop-owners?page=1&limit=10",
-                  "host": ["{{baseUrl}}"],
-                  "path": ["admin", "shop-owners"],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "shop-owners"
+                  ],
                   "query": [
-                    { "key": "page", "value": "1" },
-                    { "key": "limit", "value": "10" },
-                    { "key": "search", "value": "", "disabled": true, "description": "Partial match on name or phone" },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Partial match on name or phone"
+                    },
                     {
                       "key": "sort",
                       "value": "createdAt:desc",
                       "disabled": true,
-                      "description": "createdAt:desc (default) or createdAt:asc — sorts by onboarding date"
+                      "description": "createdAt:desc (default) or createdAt:asc \u2014 sorts by onboarding date"
                     }
                   ]
                 }
@@ -234,8 +325,14 @@
               "request": {
                 "method": "PATCH",
                 "header": [
-                  { "key": "Content-Type", "value": "application/json" },
-                  { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
                 ],
                 "body": {
                   "mode": "raw",
@@ -248,7 +345,12 @@
               "name": "Delete Shop Owner",
               "request": {
                 "method": "DELETE",
-                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
                 "url": "{{baseUrl}}/admin/shop-owners/{{shopOwnerId}}"
               }
             }
@@ -261,7 +363,12 @@
               "name": "Customer Stats",
               "request": {
                 "method": "GET",
-                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
                 "url": "{{baseUrl}}/admin/stats/customers"
               }
             }
@@ -287,22 +394,33 @@
               "request": {
                 "method": "POST",
                 "header": [
-                  { "key": "Content-Type", "value": "application/json" },
-                  { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
                 ],
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"brandKey\": \"Honda\",\n  \"modelName\": \"Activa 6G\",\n  \"year\": 2024\n}"
                 },
                 "url": "{{baseUrl}}/admin/vehicles",
-                "description": "brandKey and modelName must match a brand/model in backend/data/indianVehicles.json — all specs (category, displacement, transmission, badge) are looked up server-side, not client-supplied. year is optional and defaults to the model's launchYear."
+                "description": "brandKey and modelName must match a brand/model in backend/data/indianVehicles.json \u2014 all specs (category, displacement, transmission, badge) are looked up server-side, not client-supplied. year is optional and defaults to the model's launchYear."
               }
             },
             {
               "name": "Catalogue Stats",
               "request": {
                 "method": "GET",
-                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
                 "url": "{{baseUrl}}/admin/vehicles/stats",
                 "description": "Powers the Master Vehicle Catalogue page's stat pills: approvedModels, hubAdoptionShops, evFleetSharePercent, and categoryCounts. Always computed unfiltered."
               }
@@ -311,22 +429,47 @@
               "name": "List Vehicles (paginated)",
               "request": {
                 "method": "GET",
-                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
                 "url": {
                   "raw": "{{baseUrl}}/admin/vehicles?page=1&limit=10",
-                  "host": ["{{baseUrl}}"],
-                  "path": ["admin", "vehicles"],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "vehicles"
+                  ],
                   "query": [
-                    { "key": "page", "value": "1" },
-                    { "key": "limit", "value": "10" },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    },
                     {
                       "key": "category",
                       "value": "Scooter",
                       "disabled": true,
                       "description": "Scooter | Cruiser / Geared | E-Bike | Premium"
                     },
-                    { "key": "brandKey", "value": "Honda", "disabled": true },
-                    { "key": "search", "value": "", "disabled": true, "description": "Matches name, brand, or spec" }
+                    {
+                      "key": "brandKey",
+                      "value": "Honda",
+                      "disabled": true
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Matches name, brand, or spec"
+                    }
                   ]
                 }
               }
@@ -335,7 +478,12 @@
               "name": "Get Vehicle by Id",
               "request": {
                 "method": "GET",
-                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
                 "url": "{{baseUrl}}/admin/vehicles/{{vehicleId}}"
               }
             },
@@ -344,8 +492,14 @@
               "request": {
                 "method": "PATCH",
                 "header": [
-                  { "key": "Content-Type", "value": "application/json" },
-                  { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
                 ],
                 "body": {
                   "mode": "raw",
@@ -359,8 +513,14 @@
               "request": {
                 "method": "PATCH",
                 "header": [
-                  { "key": "Content-Type", "value": "application/json" },
-                  { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
                 ],
                 "body": {
                   "mode": "raw",
@@ -375,22 +535,33 @@
               "request": {
                 "method": "POST",
                 "header": [
-                  { "key": "Content-Type", "value": "application/json" },
-                  { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
                 ],
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"shopId\": \"{{locationId}}\",\n  \"quantity\": 3,\n  \"dailyRate\": 450,\n  \"weeklyDiscount\": 10,\n  \"deposit\": 2000,\n  \"minDurationHours\": 4\n}"
                 },
                 "url": "{{baseUrl}}/admin/vehicles/{{vehicleId}}/shops",
-                "description": "Admin must supply shopId. A shop_owner calling this instead ignores any shopId in the body and always uses their own assigned shop. Upserts by shopId — calling again updates quantity/charges. dailyRate is required (>0); weeklyDiscount/deposit/minDurationHours are optional."
+                "description": "Admin must supply shopId. A shop_owner calling this instead ignores any shopId in the body and always uses their own assigned shop. Upserts by shopId \u2014 calling again updates quantity/charges. dailyRate is required (>0); weeklyDiscount/deposit/minDurationHours are optional."
               }
             },
             {
               "name": "Remove Shop Listing",
               "request": {
                 "method": "DELETE",
-                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
                 "url": "{{baseUrl}}/admin/vehicles/{{vehicleId}}/shops/{{locationId}}",
                 "description": "Admin: the :shopId in the URL is used. shop_owner: the URL segment is ignored and their own shop is removed instead."
               }
@@ -399,30 +570,65 @@
               "name": "Delete Vehicle",
               "request": {
                 "method": "DELETE",
-                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
                 "url": "{{baseUrl}}/admin/vehicles/{{vehicleId}}"
               }
             },
             {
-              "name": "My Fleet — List (shop_owner)",
+              "name": "My Fleet \u2014 List (shop_owner)",
               "request": {
                 "method": "GET",
-                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
                 "url": {
                   "raw": "{{baseUrl}}/admin/vehicles/mine?page=1&limit=10",
-                  "host": ["{{baseUrl}}"],
-                  "path": ["admin", "vehicles", "mine"],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "vehicles",
+                    "mine"
+                  ],
                   "query": [
-                    { "key": "page", "value": "1" },
-                    { "key": "limit", "value": "10" },
-                    { "key": "brandKey", "value": "Honda", "disabled": true },
-                    { "key": "year", "value": "2024", "disabled": true },
-                    { "key": "search", "value": "", "disabled": true, "description": "Matches name or brand" },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    },
+                    {
+                      "key": "brandKey",
+                      "value": "Honda",
+                      "disabled": true
+                    },
+                    {
+                      "key": "year",
+                      "value": "2024",
+                      "disabled": true
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Matches name or brand"
+                    },
                     {
                       "key": "shopId",
                       "value": "{{locationId}}",
                       "disabled": true,
-                      "description": "Admin only — required to view a specific shop's fleet. shop_owner always sees their own shop; this param is ignored for them."
+                      "description": "Admin only \u2014 required to view a specific shop's fleet. shop_owner always sees their own shop; this param is ignored for them."
                     }
                   ]
                 },
@@ -430,10 +636,15 @@
               }
             },
             {
-              "name": "My Fleet — Stats (shop_owner)",
+              "name": "My Fleet \u2014 Stats (shop_owner)",
               "request": {
                 "method": "GET",
-                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
                 "url": "{{baseUrl}}/admin/vehicles/mine/stats",
                 "description": "Returns totalModels, totalUnits, and the full unfiltered brands[]/years[] lists (for populating filter dropdowns) for the caller's own shop."
               }
@@ -442,21 +653,70 @@
               "name": "Search Vehicles (User browse)",
               "request": {
                 "method": "GET",
-                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
                 "url": {
                   "raw": "{{baseUrl}}/admin/vehicles/search?city=Bengaluru&pickupAt=2026-10-01T09:00:00.000Z&returnAt=2026-10-03T09:00:00.000Z&page=1&limit=20",
-                  "host": ["{{baseUrl}}"],
-                  "path": ["admin", "vehicles", "search"],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "vehicles",
+                    "search"
+                  ],
                   "query": [
-                    { "key": "city", "value": "Bengaluru", "description": "Matches Location.city exactly. Omit to search all cities." },
-                    { "key": "pickupAt", "value": "2026-10-01T09:00:00.000Z", "description": "Optional — if both dates given, availableUnits is computed live via the same overlap query booking creation uses." },
-                    { "key": "returnAt", "value": "2026-10-03T09:00:00.000Z" },
-                    { "key": "category", "value": "Scooter", "disabled": true, "description": "One of Scooter, Cruiser / Geared, E-Bike, Premium" },
-                    { "key": "search", "value": "", "disabled": true, "description": "Matches name or brand" },
-                    { "key": "vehicleId", "value": "{{vehicleId}}", "disabled": true, "description": "Narrow to one vehicle — combine with shopId for a single-listing detail fetch" },
-                    { "key": "shopId", "value": "{{locationId}}", "disabled": true },
-                    { "key": "page", "value": "1", "disabled": true },
-                    { "key": "limit", "value": "20", "disabled": true }
+                    {
+                      "key": "city",
+                      "value": "Bengaluru",
+                      "description": "Matches Location.city exactly. Omit to search all cities."
+                    },
+                    {
+                      "key": "pickupAt",
+                      "value": "2026-10-01T09:00:00.000Z",
+                      "description": "Optional \u2014 if both dates given, availableUnits is computed live via the same overlap query booking creation uses."
+                    },
+                    {
+                      "key": "returnAt",
+                      "value": "2026-10-03T09:00:00.000Z"
+                    },
+                    {
+                      "key": "category",
+                      "value": "Scooter",
+                      "disabled": true,
+                      "description": "One of Scooter, Cruiser / Geared, E-Bike, Premium"
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Matches name or brand"
+                    },
+                    {
+                      "key": "vehicleId",
+                      "value": "{{vehicleId}}",
+                      "disabled": true,
+                      "description": "Narrow to one vehicle \u2014 combine with shopId for a single-listing detail fetch"
+                    },
+                    {
+                      "key": "shopId",
+                      "value": "{{locationId}}",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "disabled": true
+                    }
                   ]
                 },
                 "description": "Public-for-logged-in-users browse endpoint powering the Search Results page: flattens each (vehicle, shop listing) pair into its own row, so one vehicle listed at 3 shops returns 3 separately bookable rows. Sold-out rows are included (not filtered out) with availableUnits: 0, so the UI can show them as 'Fully booked' rather than hiding them. Response includes categoryCounts (always computed unfiltered-by-category) and allCount, both for filter-chip badges."
@@ -473,15 +733,35 @@
           "name": "Fleet Availability (Walk-in modal)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/bookings/availability?pickupAt=2026-10-01T10:00:00.000Z&returnAt=2026-10-03T10:00:00.000Z",
-              "host": ["{{baseUrl}}"],
-              "path": ["bookings", "availability"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings",
+                "availability"
+              ],
               "query": [
-                { "key": "pickupAt", "value": "2026-10-01T10:00:00.000Z" },
-                { "key": "returnAt", "value": "2026-10-03T10:00:00.000Z" },
-                { "key": "search", "value": "", "disabled": true },
+                {
+                  "key": "pickupAt",
+                  "value": "2026-10-01T10:00:00.000Z"
+                },
+                {
+                  "key": "returnAt",
+                  "value": "2026-10-03T10:00:00.000Z"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
                 {
                   "key": "shopId",
                   "value": "{{locationId}}",
@@ -490,7 +770,7 @@
                 }
               ]
             },
-            "description": "Returns every vehicle the shop has listed, with availableUnits = quantity minus bookings (hold/confirmed/active) that overlap the given window — the exact same overlap query createBooking uses, so this never overstates availability. Powers the Walk-in Rent modal's fleet grid."
+            "description": "Returns every vehicle the shop has listed, with availableUnits = quantity minus bookings (hold/confirmed/active) that overlap the given window \u2014 the exact same overlap query createBooking uses, so this never overstates availability. Powers the Walk-in Rent modal's fleet grid."
           }
         },
         {
@@ -510,15 +790,21 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"shopId\": \"{{locationId}}\",\n  \"vehicleId\": \"{{vehicleId}}\",\n  \"pickupAt\": \"2026-10-01T10:00:00.000Z\",\n  \"returnAt\": \"2026-10-03T10:00:00.000Z\"\n}"
             },
             "url": "{{baseUrl}}/bookings",
-            "description": "Called as role=user. Atomically checks the shop's listed quantity for this vehicle against overlapping hold/confirmed/active bookings in the requested window (MongoDB transaction — prevents double-booking), then creates a 10-minute hold. Pricing is snapshotted from the shop's current Vehicle listing. Fails with 409 NO_AVAILABILITY if every unit is already booked for that window, or 422 if the vehicle isn't listed at that shop or the window is shorter than the shop's minDurationHours."
+            "description": "Called as role=user. Atomically checks the shop's listed quantity for this vehicle against overlapping hold/confirmed/active bookings in the requested window (MongoDB transaction \u2014 prevents double-booking), then creates a 10-minute hold. Pricing is snapshotted from the shop's current Vehicle listing. Fails with 409 NO_AVAILABILITY if every unit is already booked for that window, or 422 if the vehicle isn't listed at that shop or the window is shorter than the shop's minDurationHours."
           }
         },
         {
@@ -538,9 +824,14 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/bookings/{{bookingId}}/razorpay-order",
-            "description": "Called right before Checkout.js opens on the payment page. Booking must be status=hold and not expired. Creates a Razorpay order for pricing.estimatedAmount only (in paise) — the deposit is never part of this order, it's collected at pickup. Stores the order id on booking.payment.providerOrderId. Returns { orderId, amount, currency, keyId } for the frontend Checkout widget. 503 RAZORPAY_NOT_CONFIGURED if RAZORPAY_KEY_ID/RAZORPAY_KEY_SECRET aren't set on the server."
+            "description": "Called right before Checkout.js opens on the payment page. Booking must be status=hold and not expired. Creates a Razorpay order for pricing.estimatedAmount only (in paise) \u2014 the deposit is never part of this order, it's collected at pickup. Stores the order id on booking.payment.providerOrderId. Returns { orderId, amount, currency, keyId } for the frontend Checkout widget. 503 RAZORPAY_NOT_CONFIGURED if RAZORPAY_KEY_ID/RAZORPAY_KEY_SECRET aren't set on the server."
           }
         },
         {
@@ -548,15 +839,21 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"method\": \"cash\"\n}"
             },
             "url": "{{baseUrl}}/bookings/{{bookingId}}/confirm",
-            "description": "method: \"cash\" | \"online\". hold -> confirmed. Fails with 409 HOLD_EXPIRED if called after the 10-minute hold window (and flips the booking to \"expired\").\n\nFor method=\"online\", the body must also include the three fields Razorpay Checkout's success handler returns: razorpayPaymentId, razorpayOrderId, razorpaySignature. The server recomputes the HMAC-SHA256 signature over `${razorpayOrderId}|${razorpayPaymentId}` with RAZORPAY_KEY_SECRET and rejects with 402 PAYMENT_VERIFICATION_FAILED if it doesn't match, 422 ORDER_MISMATCH if razorpayOrderId isn't the order created for this booking, or 409 PAYMENT_ALREADY_USED if that payment id already confirmed a different booking (idempotency on providerPaymentId).\n\nExample online body:\n{\n  \"method\": \"online\",\n  \"razorpayPaymentId\": \"pay_xxx\",\n  \"razorpayOrderId\": \"{{razorpayOrderId}}\",\n  \"razorpaySignature\": \"<signature from Checkout's handler>\"\n}\n\nOn success (cash or online), fires a fire-and-forget confirmation email (with a PDF attachment of the booking) + SMS to the rider — see services/bookingNotifications.js. Needs SMTP_HOST/SMTP_USER/SMTP_PASS and TWILIO_ACCOUNT_SID/TWILIO_AUTH_TOKEN/TWILIO_PHONE_NUMBER in .env; either channel is skipped (logged server-side, response unaffected) if its env vars aren't set, or if the user has no email on file."
+            "description": "method: \"cash\" | \"online\". hold -> confirmed. Fails with 409 HOLD_EXPIRED if called after the 10-minute hold window (and flips the booking to \"expired\").\n\nFor method=\"online\", the body must also include the three fields Razorpay Checkout's success handler returns: razorpayPaymentId, razorpayOrderId, razorpaySignature. The server recomputes the HMAC-SHA256 signature over `${razorpayOrderId}|${razorpayPaymentId}` with RAZORPAY_KEY_SECRET and rejects with 402 PAYMENT_VERIFICATION_FAILED if it doesn't match, 422 ORDER_MISMATCH if razorpayOrderId isn't the order created for this booking, or 409 PAYMENT_ALREADY_USED if that payment id already confirmed a different booking (idempotency on providerPaymentId).\n\nExample online body:\n{\n  \"method\": \"online\",\n  \"razorpayPaymentId\": \"pay_xxx\",\n  \"razorpayOrderId\": \"{{razorpayOrderId}}\",\n  \"razorpaySignature\": \"<signature from Checkout's handler>\"\n}\n\nOn success (cash or online), fires a fire-and-forget confirmation email (with a PDF attachment of the booking) + SMS to the rider \u2014 see services/bookingNotifications.js. Needs SMTP_HOST/SMTP_USER/SMTP_PASS and TWILIO_ACCOUNT_SID/TWILIO_AUTH_TOKEN/TWILIO_PHONE_NUMBER in .env; either channel is skipped (logged server-side, response unaffected) if its env vars aren't set, or if the user has no email on file."
           }
         },
         {
@@ -564,15 +861,21 @@
           "request": {
             "method": "PATCH",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"odometerIn\": 14210,\n  \"fuelInPercent\": 100,\n  \"plateVerified\": \"GA 07 AB 2026\",\n  \"licenseVerified\": true,\n  \"photos\": [\"https://example.com/front.jpg\"],\n  \"checklist\": [\n    { \"label\": \"Physical Body Inspection\", \"checked\": true },\n    { \"label\": \"Helmets Returned\", \"checked\": true }\n  ]\n}"
             },
             "url": "{{baseUrl}}/bookings/{{bookingId}}/pickup",
-            "description": "confirmed -> active. Only the booking's own shop_owner (or admin) can call this. licenseVerified must be true or this returns 422 LICENSE_NOT_VERIFIED — matches the shop app's manual verification gate."
+            "description": "confirmed -> active. Only the booking's own shop_owner (or admin) can call this. licenseVerified must be true or this returns 422 LICENSE_NOT_VERIFIED \u2014 matches the shop app's manual verification gate."
           }
         },
         {
@@ -580,22 +883,33 @@
           "request": {
             "method": "PATCH",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"odometerOut\": 14480,\n  \"fuelOutPercent\": 85,\n  \"charges\": [\n    { \"key\": \"km\", \"label\": \"Extra Distance\", \"amount\": 160 },\n    { \"key\": \"fuel\", \"label\": \"Fuel Shortfall\", \"amount\": 95 }\n  ],\n  \"checklist\": [\n    { \"label\": \"Physical Body Inspection\", \"checked\": true }\n  ]\n}"
             },
             "url": "{{baseUrl}}/bookings/{{bookingId}}/return",
-            "description": "active -> completed. kmTraveled/freeKmLimit/overageKm are always server-computed from odometerIn/odometerOut (never trusted from the client) — only the itemized charge amounts come from the request. extraPaymentTotal is always written, even 0. netSettlement = deposit − extraPaymentTotal."
+            "description": "active -> completed. kmTraveled/freeKmLimit/overageKm are always server-computed from odometerIn/odometerOut (never trusted from the client) \u2014 only the itemized charge amounts come from the request. extraPaymentTotal is always written, even 0. netSettlement = deposit \u2212 extraPaymentTotal."
           }
         },
         {
           "name": "Cancel Booking",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/bookings/{{bookingId}}/cancel",
             "description": "hold or confirmed -> cancelled. Callable by the booking's own user, the booking's own shop_owner, or admin."
           }
@@ -604,22 +918,47 @@
           "name": "List Bookings (paginated, tabs)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/bookings?page=1&limit=10",
-              "host": ["{{baseUrl}}"],
-              "path": ["bookings"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ],
               "query": [
-                { "key": "page", "value": "1" },
-                { "key": "limit", "value": "10" },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
                 {
                   "key": "tab",
                   "value": "today",
                   "disabled": true,
-                  "description": "today | upcoming | active | completed — mirrors the Shop Bookings page tabs"
+                  "description": "today | upcoming | active | completed \u2014 mirrors the Shop Bookings page tabs"
                 },
-                { "key": "status", "value": "", "disabled": true, "description": "Direct status filter, overrides tab" },
-                { "key": "search", "value": "", "disabled": true, "description": "Matches renter name/phone or vehicle name" },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Direct status filter, overrides tab"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Matches renter name/phone or vehicle name"
+                },
                 {
                   "key": "shopId",
                   "value": "{{locationId}}",
@@ -635,7 +974,12 @@
           "name": "Get Booking by Id",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/bookings/{{bookingId}}"
           }
         },
@@ -643,11 +987,21 @@
           "name": "Booking Stats (admin, shop_owner)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/bookings/stats",
-              "host": ["{{baseUrl}}"],
-              "path": ["bookings", "stats"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings",
+                "stats"
+              ],
               "query": [
                 {
                   "key": "shopId",
@@ -669,13 +1023,90 @@
           "name": "Razorpay Webhook (server-to-server, reference only)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "X-Razorpay-Signature", "value": "<sent by Razorpay>" }],
+            "header": [
+              {
+                "key": "X-Razorpay-Signature",
+                "value": "<sent by Razorpay>"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"event\": \"payment.captured\",\n  \"payload\": {\n    \"payment\": {\n      \"entity\": {\n        \"id\": \"pay_xxx\",\n        \"order_id\": \"order_xxx\"\n      }\n    }\n  }\n}"
             },
             "url": "{{baseUrl}}/payments/razorpay/webhook",
-            "description": "Not meaningfully callable from Postman — the server verifies X-Razorpay-Signature against the exact raw request body using RAZORPAY_WEBHOOK_SECRET, so this entry only documents the shape. Configure this URL in the Razorpay Dashboard (Settings > Webhooks) once the backend has a public URL, subscribed to the payment.captured event.\n\nSafety net for when the rider pays but the browser never calls POST /bookings/:id/confirm (closed tab, network drop): finds the booking by payment.providerOrderId, and if it's still status=hold and unexpired, confirms it exactly like the client path does. Idempotent on payment.reference (the Razorpay payment id) — a payment can only ever confirm one booking, and replays of the same event are acked with 200 without reprocessing."
+            "description": "Not meaningfully callable from Postman \u2014 the server verifies X-Razorpay-Signature against the exact raw request body using RAZORPAY_WEBHOOK_SECRET, so this entry only documents the shape. Configure this URL in the Razorpay Dashboard (Settings > Webhooks) once the backend has a public URL, subscribed to the payment.captured event.\n\nSafety net for when the rider pays but the browser never calls POST /bookings/:id/confirm (closed tab, network drop): finds the booking by payment.providerOrderId, and if it's still status=hold and unexpired, confirms it exactly like the client path does. Idempotent on payment.reference (the Razorpay payment id) \u2014 a payment can only ever confirm one booking, and replays of the same event are acked with 200 without reprocessing."
+          }
+        }
+      ]
+    },
+    {
+      "name": "SEO",
+      "item": [
+        {
+          "name": "Get Rankings (latest snapshots)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/seo/rankings?limit=14",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "seo",
+                "rankings"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "14"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Competitors (latest snapshot)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/seo/competitors"
+          }
+        },
+        {
+          "name": "Trigger Sweep (cron secret)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-cron-secret",
+                "value": "{{cronSecret}}"
+              }
+            ],
+            "url": "{{baseUrl}}/seo/sweep"
+          }
+        },
+        {
+          "name": "Send Daily Report Email (cron secret)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-cron-secret",
+                "value": "{{cronSecret}}"
+              }
+            ],
+            "url": "{{baseUrl}}/seo/daily-report"
           }
         }
       ]
