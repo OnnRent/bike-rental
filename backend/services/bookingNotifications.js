@@ -1,4 +1,5 @@
 const User = require("../models/User");
+const Location = require("../models/Location");
 const { buildBookingPdf } = require("./bookingPdf");
 const { signInvoiceLinkToken } = require("../utils/jwt");
 const {
@@ -33,6 +34,21 @@ async function sendViaResend({ to, subject, html, attachments }) {
     throw new Error(`Resend send failed: ${data?.message || response.statusText}`);
   }
   return data;
+}
+
+// Ops number that gets a copy of every booking-confirmed WhatsApp alert
+// alongside the shop owner, regardless of which Location the booking is at.
+const OPS_ALERT_PHONE = "8279633261";
+
+// Location has no phone field of its own — the "shop owner" is the User
+// (role: shop_owner) referenced by Location.createdBy, and that User's phone
+// is what gets the confirmation alert.
+async function getShopOwnerPhone(shopId) {
+  if (!shopId) return null;
+  const location = await Location.findById(shopId).select("createdBy").lean();
+  if (!location?.createdBy) return null;
+  const owner = await User.findById(location.createdBy).select("phone").lean();
+  return owner?.phone || null;
 }
 
 function formatDateTime(value) {
@@ -209,14 +225,28 @@ async function sendBookingConfirmationWa(booking) {
     console.log(`[notify] PUBLIC_API_BASE_URL not configured — sending confirmation WhatsApp for booking ${booking._id} without the PDF`);
   }
 
+  const shopOwnerPhone = await getShopOwnerPhone(booking.shopId);
+  // De-duped so the shop owner/ops number never gets the same alert twice
+  // (e.g. a shop owner's own phone happens to match OPS_ALERT_PHONE).
+  const recipients = [...new Set([booking.userSnapshot.phone, shopOwnerPhone, OPS_ALERT_PHONE].filter(Boolean))];
+
   // Fully static body (no {{n}} variables) — MSG91_WA_BOOKING_CONFIRMED_TEMPLATE
   // must be created with NO body placeholders, just a Document header. All the
   // booking-specific detail (OTP, vehicle, pickup time, ref) lives in the
   // attached PDF instead, since Meta kept rejecting the dynamic-variable
   // version's category classification.
-  await sendBookingConfirmationWhatsApp(booking.userSnapshot.phone, {
-    documentLink: documentLink || undefined,
-    documentFilename: `ONNRENT-Booking-${bookingRef}.pdf`,
+  const results = await Promise.allSettled(
+    recipients.map((phone) =>
+      sendBookingConfirmationWhatsApp(phone, {
+        documentLink: documentLink || undefined,
+        documentFilename: `ONNRENT-Booking-${bookingRef}.pdf`,
+      }),
+    ),
+  );
+  results.forEach((r, i) => {
+    if (r.status === "rejected") {
+      console.error(`[notify] Confirmation WhatsApp to ${recipients[i]} failed for booking ${booking._id}:`, r.reason?.message || r.reason);
+    }
   });
 }
 
