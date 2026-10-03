@@ -83,40 +83,50 @@ async function triggerSweep(req, res, next) {
   }
 }
 
+async function buildAndSendReport() {
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+  let snapshot = await SeoSnapshot.findOne({ date: { $gte: startOfDay } }).sort({ date: -1 });
+  if (!snapshot) {
+    snapshot = await runDailySweep();
+  }
+
+  const previous = await SeoSnapshot.findOne({ date: { $lt: snapshot.date } }).sort({ date: -1 }).lean();
+  const html = buildSeoReportHtml({ snapshot: snapshot.toObject ? snapshot.toObject() : snapshot, previous });
+
+  await sendViaResend({
+    to: process.env.SEO_REPORT_EMAIL,
+    subject: `ONNRENT SEO Report — ${new Date(snapshot.date).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}`,
+    html,
+  });
+
+  return snapshot;
+}
+
 // POST /api/seo/daily-report — runs a fresh sweep (or reuses today's
 // snapshot if one already ran) and emails the summary. Meant to be hit by
-// the user's own external cron at 10am daily.
-async function sendDailyReport(req, res, next) {
+// the user's own external cron at 10am daily. The sweep is 6 keywords x 2
+// live DataForSEO calls run sequentially, which can take 30-60+ seconds —
+// longer than most external cron services' request timeout — so this
+// acknowledges the trigger immediately and does the actual work in the
+// background instead of making the cron wait on it.
+async function sendDailyReport(req, res) {
   if (!requireCronSecret(req, res)) return;
+
+  if (!isDataForSeoConfigured()) {
+    return res.status(500).json({ code: "NOT_CONFIGURED", message: "DataForSEO credentials are not set" });
+  }
+  if (!process.env.SEO_REPORT_EMAIL) {
+    return res.status(500).json({ code: "NOT_CONFIGURED", message: "SEO_REPORT_EMAIL is not set" });
+  }
+
+  res.status(202).json({ accepted: true, message: "Daily SEO report is being generated and will be emailed shortly." });
+
   try {
-    if (!isDataForSeoConfigured()) {
-      return res.status(500).json({ code: "NOT_CONFIGURED", message: "DataForSEO credentials are not set" });
-    }
-
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-    let snapshot = await SeoSnapshot.findOne({ date: { $gte: startOfDay } }).sort({ date: -1 });
-    if (!snapshot) {
-      snapshot = await runDailySweep();
-    }
-
-    const previous = await SeoSnapshot.findOne({ date: { $lt: snapshot.date } }).sort({ date: -1 }).lean();
-    const html = buildSeoReportHtml({ snapshot: snapshot.toObject ? snapshot.toObject() : snapshot, previous });
-
-    const recipient = process.env.SEO_REPORT_EMAIL;
-    if (!recipient) {
-      return res.status(500).json({ code: "NOT_CONFIGURED", message: "SEO_REPORT_EMAIL is not set" });
-    }
-
-    await sendViaResend({
-      to: recipient,
-      subject: `ONNRENT SEO Report — ${new Date(snapshot.date).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}`,
-      html,
-    });
-
-    res.json({ sent: true, snapshotId: snapshot._id });
+    const snapshot = await buildAndSendReport();
+    console.log(`[seo] daily report emailed (snapshot ${snapshot._id})`);
   } catch (error) {
-    next(error);
+    console.error("[seo] daily report failed:", error.message);
   }
 }
 
