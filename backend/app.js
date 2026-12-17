@@ -23,6 +23,9 @@ app.use(requestLogger);
 
 app.use(cors());
 
+// Liveness probe for Railway (no DB/auth).
+app.get("/health", (req, res) => res.json({ ok: true }));
+
 // Mounted before express.json() — the Razorpay webhook route needs the raw
 // request body to verify its signature.
 app.use("/api/payments", paymentRoutes);
